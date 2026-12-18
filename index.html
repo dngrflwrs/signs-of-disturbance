@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signs of Disturbance · Estudio de combate</title>
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css?v=03">
 </head><body>
 <header>
 <div class="logo"><svg width="37" height="40" viewBox="0 0 37 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2 3 29l15 9 16-9ZM18 2v36M8 20l21 12M29 20 8 32"/></svg>
-<div>Signs of Disturbance<small>Estudio de combate · 0.2</small></div></div>
+<div>Signs of Disturbance<small>Estudio de combate · 0.3</small></div></div>
 <nav><button id="edit" class="on">Maniquí</button><button id="fight">Duelo</button></nav>
+<div class="play soundbox"><button id="mute" title="Activar o silenciar (M)" aria-label="Sonido" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h3l5-4v14l-5-4H2Z"/><path id="waves" d="M13 7q3 3 0 6M16 4q5 6 0 12"/></svg><span>Sonido</span></button><input type="range" id="volume" aria-label="Volumen de efectos" min="0" max="100" step="1" value="55"></div>
 <button id="export" class="solid"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg> Exportar PNG</button>
 </header>
 <main>
@@ -19,13 +20,15 @@
 <div class="toolbar edit"><button id="back" title="Deshacer (Ctrl o ⌘ Z)">↶</button><button id="forward" title="Rehacer">↷</button><button id="home" title="Restaurar cámara">⌂</button></div>
 <div id="health" class="play corner top"></div>
 <div class="play" id="baseShadow"></div>
-<div class="play" id="clock"><div></div></div>
+<div class="play" id="clock"><div></div><i></i></div>
+<canvas id="sparks" class="play" aria-hidden="true"></canvas>
+<div id="pause" hidden><button id="resume">Reanudar duelo</button></div>
 </section>
 <div class="strip edit">
 <div class="flex"><button class="round" id="run" aria-label="Reproducir o pausar">▷</button><select id="clip" aria-label="Animación"><option>Estocada</option><option>Barrido izquierdo</option><option>Barrido derecho</option><option>Golpe alto</option><option>Bloqueo</option></select><input type="range" id="time" min="0" max="1000" step="1" value="0" aria-label="Instante de la pose"><output id="percent">0 %</output></div>
 <div class="flex second"><span>Fondo</span><div id="colors" class="flex"></div><input type="color" id="paper" value="#dedbd2" aria-label="Fondo personalizado" title="Elegir color"><label><input id="grid" type="checkbox" checked> Suelo</label><label><input id="lines" type="checkbox" checked> Ejes</label></div>
 </div>
-<div class="strip play"><strong id="status"></strong><div class="flex second" id="keys"><button data-key="a">A　←</button><button data-key="d">D　→</button><button data-key=" ">Espacio · Bloquear</button><button data-key="f">F · Parry</button></div></div>
+<div class="strip play"><div class="readout" role="status"><strong id="status"></strong><span id="report"></span></div><div class="flex second" id="keys"><button data-key="a">A　←</button><button data-key="d">D　→</button><button data-key=" ">Espacio · Bloquear</button><button data-key="f">F · Parry</button></div></div>
 </div>
 <aside>
 <div class="edit">
@@ -55,16 +58,25 @@
 </div>
 <div class="play">
 <section><div class="flex"><h2>Centinela</h2><button id="reset">R · Reiniciar</button></div>
-<select id="weapon"><option>Espada · corte</option><option>Maza · impacto</option><option>Estoque · perforación</option></select>
-<p>Elige un blanco en el cuerpo o en la lista. Vences al agotar cabeza o torso.</p><div id="targets"></div></section>
-<section><h2>Defensa</h2><p>Sal de las posiciones marcadas con X. Puedes bloquear para reducir el daño o pulsar F cuando la barra se vuelva verde. Un parry duplica tu próximo golpe.</p>
-<p>El escudo protege el torso. Una pierna dañada retrasa los ataques. Sin espada, el rival solo empuja.</p><div id="timing"></div>
-<label><input type="checkbox" id="hints" checked> Mostrar impactos</label>
-</section>
+<select id="weapon" aria-label="Arma"><option>Espada · corte</option><option>Maza · impacto</option><option>Estoque · perforación</option></select>
+<p>Ataca una zona del cuerpo o elígela aquí. Un golpe decisivo en la cabeza o el torso termina el duelo.</p><div id="targets"></div></section>
+<section class="help"><h2>Defensa</h2>
+<p>Usa A y D para salir de las cruces. Bloquea con Espacio o pulsa F en el tramo verde para desviar y asegurar un contraataque de daño doble.</p>
+<p>Un fallo consume el turno. Sin escudo es más fácil acertar al torso. Una pierna inutilizada retrasa al rival. Desarmado, solo empuja.</p></section>
+<details id="oddsPanel"><summary>Probabilidad de fallo</summary>
+<p>Valores de prueba por zona. La protección del torso depende del brazo del escudo.</p>
+<div id="odds"></div><div class="flex defaults"><button id="noMiss">Sin fallos</button><button id="restoreOdds">Valores iniciales</button></div>
+</details>
+<details id="other"><summary>Ritmo y efectos</summary><div id="timing"></div>
+<label><input type="checkbox" id="hints" checked> Marcar posiciones en peligro</label>
+<label><input type="checkbox" id="motion" checked> Animación en reposo</label>
+<label><input type="checkbox" id="particles" checked> Trazos, destellos y partículas</label>
+<button id="demoSound">Probar sonido de parry</button>
+</details>
 <section><button id="defaultGuard">Restaurar guardia original</button><p id="customNote"></p></section><section id="battlePaper"></section>
 </div>
 </aside>
 </main><div id="toast" hidden></div>
 <script>window.addEventListener('error',e=>{if(e.message&&/WebGL|T is not defined/.test(e.message)){const t=document.getElementById('toast');t.hidden=false;t.textContent='No se pudo iniciar el visor 3D. Abre el archivo en un navegador con WebGL y aceleración gráfica.'}})</script>
-<script src="three.js"></script><script src="rig.js"></script><script src="studio.js"></script>
+<script src="three.js"></script><script src="rig.js"></script><script src="effects.js"></script><script src="studio.js?v=03"></script>
 </body></html>

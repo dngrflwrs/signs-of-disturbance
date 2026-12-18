@@ -50,10 +50,73 @@ body.battle .play{display:block}
 #clock{position:absolute;bottom:1%;left:10%;width:80%;height:7px;background:#8886;border-radius:8px;overflow:hidden}#clock div{height:100%;width:0}
 #targets{display:grid;gap:5px;margin-top:14px}#targets button{justify-content:space-between}#targets b{font-family:monospace}
 #toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#252929;color:white;padding:12px 18px;border-radius:8px;z-index:8}
-body.battle #view{cursor:crosshair}
+body.battle #view{cursor:crosshair;touch-action:pan-y pinch-zoom}
 #battlePaper .second{margin:0}
 @media(max-width:850px){header{height:auto;padding:10px;flex-wrap:wrap}.logo{font-size:18px}.logo small{font-size:9px}nav{position:static;transform:none;order:3;width:100%}nav button{flex:1}.solid{padding:8px;font-size:12px}main{display:block;height:auto}#stage{flex:none;height:60svh;min-height:370px}aside{overflow:visible}.corner{left:10px}.top{font-size:18px}.bottom{font-size:10px;bottom:5px}.strip{padding:10px}.toolbar{right:10px}.second{gap:7px}#clip{max-width:125px}#keys button{padding:8px 6px;font-size:12px}}
 #apply{width:100%;margin-bottom:12px}#baseShadow{position:absolute;left:38%;width:24%;height:6%;transform:translateY(-50%);background:radial-gradient(ellipse,#1a191735,transparent 68%);pointer-events:none}
 body.battle #battlePaper label{display:none}
 @media(max-width:600px){#health{font-size:16px}.bottom{font-size:9px}.toolbar button{width:30px;height:30px}}
 #sheet{margin-bottom:8px;width:100%}
+
+/* Duelo 0.3 */
+body.battle .soundbox{display:flex;gap:12px;align-items:center}
+#mute{border:none;background:transparent;padding-inline:4px}
+#mute[aria-pressed=false]{color:#77746b}
+#volume{width:92px}
+#sparks{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:2}
+
+#health{font:500 12px system-ui;letter-spacing:1.5px;text-transform:uppercase}
+#health small{font:italic 22px Georgia;letter-spacing:0;text-transform:none;margin-top:6px}
+#health[data-injury="critical"] small{background:#782e21;color:#fff5e4;padding:3px 10px;border-radius:4px}
+#clock{height:8px;background:#38342d38;bottom:2.8%;opacity:0}
+#clock.active{opacity:1}
+#clock i{position:absolute;right:0;top:0;bottom:0;border-left:2px solid #fcf7dd;background:#14876488}
+#targets{gap:6px}
+#targets button{padding:9px 11px}
+#targets button:not(:disabled):hover,#targets button:not(:disabled):focus-visible,#targets button.hot{background:#f3e4da;color:#8d3824;border-color:#bc725c}
+#targets button[disabled]{opacity:.65}
+#targets button.lost{text-decoration:line-through;opacity:.55}
+#targets b{font:500 12px system-ui;color:#656962}
+#targets b.hurt{color:var(--red)}
+
+#other label,#demoSound,.defaults{margin-top:13px}
+#keys button{flex:1;white-space:nowrap;padding:10px 12px}
+#keys button:disabled{opacity:.66}
+#keys button.chosen{background:var(--ink);color:#fff;opacity:1}
+.readout{display:flex;align-items:center;gap:9px 18px;justify-content:space-between;flex-wrap:wrap;min-height:22px}
+#status{font:19px Georgia}
+#report{font-size:13px;color:var(--muted)}
+#report[data-kind="miss"],#report[data-kind="hurt"]{color:#9b3720}
+#report[data-kind="parry"]{color:#126356;font-weight:600}
+#pause:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;z-index:5;background:#1b23215c}
+#resume{padding:15px 20px}
+#oddsPanel p{margin-bottom:8px}
+#oddsPanel .slider{margin-top:7px}
+#oddsPanel .defaults button{flex:1}
+body.battle #stage{background:#dedbd2}
+#lanes i{background:color-mix(in srgb,var(--tone) 4%,transparent)}
+#lanes i.danger:before{color:#992e1c;text-shadow:0 0 2px #f4e5d7}
+#stage #lanes i.danger{border-color:#b2381b;background:#d65a3b55}
+body.battle #lanes i.active:not(.danger){border-width:2px}
+#keys,.soundbox,.play button{touch-action:manipulation}
+@media(max-width:850px){
+ body.battle header{gap:3px 6px}
+ body.battle .soundbox{gap:2px}
+ #volume{width:70px}#mute span{display:none}
+ #keys button{font-size:12px;padding:9px 6px}
+ #keys button:nth-child(n+3){flex:2}
+ .readout{gap:4px}
+ #status{font-size:16px}
+ #report{font-size:12px}
+ body.battle #stage{height:clamp(325px,57svh,570px)}
+ #health small{font-size:17px}
+ #health{font-size:10px;top:12px}
+ .strip.play{padding:10px}
+ #keys{flex-wrap:nowrap}
+}
+@media(max-width:460px){
+ #keys button{padding:10px 4px;font-size:11px}
+ #keys{gap:4px}
+ #volume{width:56px}
+ .logo svg{width:28px}
+}
