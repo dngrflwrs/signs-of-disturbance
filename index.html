@@ -1,15 +1,35 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signs of Disturbance · Estudio de combate</title>
-<link rel="stylesheet" href="studio.css?v=06">
-</head><body>
+<title>Signs of Disturbance · Paso de la Sal</title>
+<link rel="stylesheet" href="studio.css?v=07">
+<link rel="stylesheet" href="world.css?v=07"></head><body>
 <header>
 <div class="logo"><svg width="37" height="40" viewBox="0 0 37 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2 3 29l15 9 16-9ZM18 2v36M8 20l21 12M29 20 8 32"/></svg>
-<div>Signs of Disturbance<small>Estudio de combate · 0.6</small></div></div>
-<nav><button id="edit" class="on">Maniquí</button><button id="fight">Duelo</button></nav>
+<div>Signs of Disturbance<small>Prototipo · 0.7</small></div></div>
+<nav><button id="explore">Mundo</button><button id="fight">Duelo</button><button id="edit">Maniquí</button></nav>
+<button id="pack" class="worldOnly"><svg viewBox="0 0 24 24"><path d="M9 6V5a3 3 0 0 1 6 0v1M5 12V9q0-3 4-3h6q4 0 4 3v3M4 12h16v9H4zM4 15h16M12 15v2M9 9h6"/></svg> Inventario <kbd>I</kbd></button>
 <div class="play soundbox"><button id="mute" title="Activar o silenciar (M)" aria-label="Sonido" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h3l5-4v14l-5-4H2Z"/><path id="waves" d="M13 7q3 3 0 6M16 4q5 6 0 12"/></svg><span>Sonido</span></button><input type="range" id="volume" aria-label="Volumen de efectos" min="0" max="100" step="1" value="55"></div>
 <button id="export" class="solid"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg> Exportar PNG</button>
 </header>
+<div id="field" class="worldOnly">
+<div id="terrain">
+<canvas id="atlas" aria-label="Paso de la Sal, mapa cenital. Mueve al personaje con WASD o las flechas y usa E para interactuar."></canvas>
+<div id="compass" aria-hidden="true"><span>N</span><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="18" fill="none"/><path d="M26 1 34 42 26 34 18 42Z" fill="#fbf5e3"/><path d="M26 1V34L18 42Z"/><path d="M2 26H12M40 26H50M26 41V50"/></svg></div>
+<div id="mapTools"><button id="plus" aria-label="Acercar">+</button><button id="minus" aria-label="Alejar">−</button><button id="centre" title="Restablecer zoom" aria-label="Restablecer zoom"><svg viewBox="0 0 24 24"><path d="M12 1v6M1 12h6M17 12h6M12 17v6"/><circle cx="12" cy="12" r="7"/></svg></button></div>
+<div id="notice" role="status"></div>
+<button id="interact" hidden><kbd>E</kbd><span></span></button>
+</div>
+<aside id="sidebar">
+<section class="location"><small>Sector 01　/　Costa norte</small><h1>Paso de la Sal</h1>
+<div id="counters"></div></section>
+<section><div class="flex"><h2>Personaje</h2><span id="wellbeing"></span></div><div id="loadout"></div><div id="injuries"></div></section>
+<section id="logBox"><div class="flex"><h2>Registro</h2><button id="allEvents">Ver todo</button></div><ol id="recent"></ol></section>
+<section id="legend"><div><i></i>Personaje</div><div><i></i>Enemigo</div><div><i></i>Cofre</div></section>
+<section id="savebar"><span id="saveState"></span><button id="newGame" title="Reiniciar exploración">Reiniciar</button></section>
+</aside>
+<div id="mapKeys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover</span><span><kbd>E</kbd> Interactuar</span><span><kbd>I</kbd> Inventario</span><span class="clickHint">Clic para caminar</span><span class="tapHint">Toca para caminar o interactuar</span></div>
+</div>
+<dialog id="folio"><div class="flex"><h2 id="folioTitle"></h2><button id="closeBook" aria-label="Cerrar">×</button></div><div id="pages"></div></dialog>
 <main>
 <div id="left">
 <div class="play" id="opponents" role="group" aria-label="Elegir rival y reiniciar el duelo">
@@ -24,17 +44,17 @@
 <div class="corner top edit"><span id="caption"></span><small id="degrees"></small></div>
 <div class="corner bottom edit">Arrastra para girar · Rueda para acercar<br>Mayús + arrastre para encuadrar</div>
 <div class="toolbar edit"><button id="back" title="Deshacer (Ctrl o ⌘ Z)">↶</button><button id="forward" title="Rehacer">↷</button><button id="home" title="Restaurar cámara">⌂</button></div>
-<div id="drops" class="play"></div><div id="health" class="play corner top"></div>
+<div id="line" role="status"></div><span id="report" class="play" role="status"></span><div id="drops" class="play"></div><div id="health" class="play corner top"></div>
 <div class="play" id="power"><div><span>Potencia</span><b id="powerLabel">0 / 3</b></div><div id="powerSegments" aria-label="Carga de potencia"></div></div><div class="play" id="baseShadow"></div>
 <div class="play" id="clock"><div></div><i></i></div>
 <canvas id="sparks" class="play" aria-hidden="true"></canvas>
 <div id="pause" hidden><button id="resume">Reanudar duelo</button></div>
 </section>
 <div class="strip edit">
-<div class="flex"><button class="round" id="run" aria-label="Reproducir o pausar">▷</button><select id="clip" aria-label="Animación"><option>Estocada</option><option>Barrido izquierdo</option><option>Barrido derecho</option><option>Golpe alto</option><option>Bloqueo</option></select><input type="range" id="time" min="0" max="1000" step="1" value="0" aria-label="Instante de la pose"><output id="percent">0 %</output></div>
+<div class="flex"><button class="round" id="run" aria-label="Reproducir o pausar">▷</button><select id="clip" aria-label="Animación"><option>Estocada</option><option>Barrido izquierdo</option><option>Barrido derecho</option><option>Golpe alto</option><option>Bloqueo</option></select><input type="range" id="time" min="0" max="1" step="1" value="0" aria-label="Instante de la pose"><output id="percent">Anticipo</output></div>
 <div class="flex second"><span>Fondo</span><div id="colors" class="flex"></div><input type="color" id="paper" value="#dedbd2" aria-label="Fondo personalizado" title="Elegir color"><label><input id="grid" type="checkbox" checked> Suelo</label><label><input id="lines" type="checkbox" checked> Ejes</label></div>
 </div>
-<div class="strip play"><div id="line" aria-live="polite"></div><div class="readout" role="status"><strong id="status"></strong><span id="report"></span></div><div class="flex second" id="keys"><button data-key="a">A　←</button><button data-key="d">D　→</button><button data-key=" ">Espacio · Bloquear</button><button data-key="f">F · Parry</button></div></div>
+<div class="strip play"><div class="readout" role="status"><strong id="status"></strong></div><div class="flex second" id="keys"><button data-key="a">A　←</button><button data-key="d">D　→</button><button data-key=" ">Espacio · Bloquear</button><button data-key="f">F · Parry</button></div></div>
 </div>
 <aside>
 <div class="edit">
@@ -58,14 +78,14 @@
 <label class="line">Vista <select id="style"><option>Volumen</option><option>Contorno</option><option>Silueta</option></select></label>
 <label class="line">PNG <select id="alpha"><option>Transparente</option><option>Con fondo</option></select></label>
 </details>
-<section><button id="sheet">Exportar secuencia · 8 cuadros</button><button id="apply">Usar como guardia del rival</button><div class="flex"><button id="store">Guardar pose</button><button id="load">Abrir pose</button></div>
+<section><button id="sheet">Exportar secuencia · 2 poses</button><button id="apply">Usar como guardia del rival</button><div class="flex"><button id="store">Guardar pose</button><button id="load">Abrir pose</button></div>
 <input type="file" id="file" accept=".json" hidden>
 <p>La secuencia usa la animación seleccionada y la cámara actual. El archivo JSON conserva la postura, la cámara y las proporciones. Usa el PNG como capa de dibujo.</p>
 </section>
 </div>
 <div class="play">
 <section><div class="flex"><h2 id="enemyName">Centinela</h2><button id="reset">R · Reiniciar</button></div>
-<div id="gear"></div><p id="tip"></p>
+<button id="leaveFight" hidden>Volver al mapa</button><div id="gear"></div><p id="tip"></p>
 <div id="actions" role="group" aria-label="Acciones">
 <button data-act="attack">Atacar</button><button data-act="talk">Hablar</button><button data-act="use">Objeto</button>
 <button data-act="bag">Inventario</button><button data-act="look">Examinar</button>
@@ -78,7 +98,7 @@
 <details id="numbers"><summary>Balance de prueba</summary><p>Valores iniciales del rival y daño por acierto normal con el arma elegida. El escudo reduce el daño al torso.</p><div id="stats"></div></details>
 <details class="help"><summary>Cómo combatir</summary><p>Ataca pulsando el modelo o la lista. Agota la cabeza o el torso de un humano, o el abdomen de la Hiladora. El ritmo aumenta cada tres turnos, hasta reducir un 30 % el tiempo de defensa. Bloquear también cuesta más salud conforme avanza el combate.</p>
 <p>Usa A y D para salir de las cruces. Bloquea con Espacio o pulsa F en el tramo verde para desviar. Con la potencia llena, el siguiente acierto hace daño doble.</p>
-<p>Una herida sangra durante tres turnos. Usa vendas o antídoto antes del siguiente impacto. El veneno se esquiva o se bloquea, no admite parry. Perder piernas expone la cabeza y perder brazos expone el torso.</p></details>
+<p>Una herida sangra durante tres turnos. Usa vendas o antídoto antes del siguiente impacto. El veneno se esquiva o se bloquea, no admite parry. Perder piernas expone la cabeza y perder brazos expone el torso. Si el rival pierde todos sus medios de ataque, el duelo termina por inmovilización.</p></details>
 <details id="oddsPanel"><summary>Probabilidad de fallo</summary>
 <p>Probabilidad base para cada zona. Activa los valores efectivos en Ritmo y efectos.</p>
 <div id="odds"></div><div class="flex defaults"><button id="noMiss">Sin fallos</button><button id="restoreOdds">Valores iniciales</button></div>
@@ -95,5 +115,5 @@
 </aside>
 </main><div id="toast" hidden></div>
 <script>window.addEventListener('error',e=>{if(e.message&&/WebGL|T is not defined/.test(e.message)){const t=document.getElementById('toast');t.hidden=false;t.textContent='No se pudo iniciar el visor 3D. Abre el archivo en un navegador con WebGL y aceleración gráfica.'}})</script>
-<script src="three.js"></script><script src="rig.js?v=05"></script><script src="effects.js?v=04"></script><script src="rivals.js?v=06"></script><script src="spider.js?v=06"></script><script src="encounter.js?v=06"></script><script src="studio.js?v=06"></script>
+<script src="three.js"></script><script src="rig.js?v=07"></script><script src="effects.js?v=04"></script><script src="rivals.js?v=07"></script><script src="spider.js?v=07"></script><script src="encounter.js?v=07"></script><script src="terrain.js?v=07"></script><script src="world.js?v=07"></script><script src="studio.js?v=07"></script>
 </body></html>

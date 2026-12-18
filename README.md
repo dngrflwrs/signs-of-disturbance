@@ -1,19 +1,38 @@
-# Signs of Disturbance · 0.6
+# Signs of Disturbance · 0.7
 
-[Duelo](https://dngrflwrs.github.io/signs-of-disturbance/) · [Maniquí](https://dngrflwrs.github.io/signs-of-disturbance/editor/)
+[Mundo](https://dngrflwrs.github.io/signs-of-disturbance/#mundo) · [Duelo](https://dngrflwrs.github.io/signs-of-disturbance/#duelo) · [Maniquí](https://dngrflwrs.github.io/signs-of-disturbance/editor/)
 
 Abre `index.html` en un navegador con WebGL. El juego se ejecuta sin conexión y sin instalar paquetes. En GitHub Pages se publica la raíz de `main`.
 
+## Mundo · Paso de la Sal
+
+El mapa cenital tiene tres encuentros opcionales, cinco cofres, un puente y ruinas. Los árboles son volúmenes geométricos vistos desde arriba. Se puede rodear a los rivales. Los rectángulos con sus nombres delimitan el espacio que ocupan.
+
+| Control | Acción |
+| --- | --- |
+| WASD o flechas | Caminar. El río se cruza por el puente. |
+| E | Abrir un cofre cercano, iniciar un encuentro o regresar al mapa al terminar. |
+| I | Abrir o cerrar el inventario, equipar armas y usar consumibles. |
+| Clic o toque | Caminar a un punto. Al elegir un cofre o enemigo, el personaje se acerca e interactúa. |
+| Rueda o botones + y − | Acercar o alejar la cámara. |
+| Ver todo | Consultar el registro de la partida. |
+
+Prueba la primera caja junto al personaje, busca una maza en el aljibe al oeste y un estoque al otro lado del río. Cada cofre se abre una vez. Los objetos del mapa y los encuentros pertenecen a la misma partida. El estado se guarda en el navegador al explorar y al concluir el encuentro. Las heridas y el veneno avanzan por turnos de combate. Puedes curarte en el mapa antes de volver a pelear.
+
+Si ganas, inmovilizas al rival o acuerdas una tregua, ese encuentro desaparece. Al perder, salir antes de terminar o recargar durante la pelea, vuelves al estado previo al encuentro. Reiniciar exploración borra la partida después de confirmar. La partida es local a este navegador y dirección del sitio. No se incluye en el archivo de ajustes.
+
 ## Duelo
 
-Elige un rival arriba del escenario. Cambiarlo reinicia el duelo. Puedes pulsar el modelo o la lista. Para vencer a un humano agota la resistencia de su cabeza o torso. Solo el abdomen es vital para la Hiladora. Las extremidades funcionan hasta que se pierden. Los humanos sin brazos hacen placajes de 7 de daño.
+Este laboratorio se puede usar sin afectar la partida de Mundo. Los mensajes de heridas y cambios de equipo aparecen dentro del escenario y se desvanecen. El registro del duelo conserva los mensajes durante el encuentro.
+
+Elige un rival arriba del escenario. Cambiarlo reinicia el duelo. Puedes pulsar el modelo o la lista. Para vencer a un humano agota la resistencia de su cabeza o torso. Solo el abdomen es vital para la Hiladora. Las extremidades funcionan hasta que se pierden. Los humanos sin brazos hacen placajes de 7 de daño mientras conserven una pierna. Si pierden las cuatro extremidades, termina el duelo por inmovilización.
 
 | Rival | Preparación inicial | Decisión |
 | --- | ---: | --- |
 | Centinela | 1.5 s | El escudo absorbe el 55 % del daño al torso. Una maza puede romper el brazo del escudo de un golpe. Si pierde primero la espada, golpea con el escudo. |
 | Verdugo | 1.9 s | Esquivar el hachazo vertical baja el fallo de cabeza del 95 % al 30 % un turno. El barrido total cubre las tres posiciones. Al perder cualquier brazo, suelta el hacha y golpea con el puño libre. |
 | Duelista | 1 s por corte | Cada tercer turno encadena dos cortes si tiene ambas dagas. Sus piernas son frágiles. Acepta una tregua al perder una daga. |
-| Hiladora | 1.25 s | Alterna escupitajos y zarpazos. Cada pata perdida sube 12.5 puntos la probabilidad de exponer el apéndice un turno. Sin patas sigue escupiendo y queda expuesto permanentemente. Sin apéndice ataca con las patas. Si pierde todo, embiste. |
+| Hiladora | 1.25 s | Alterna escupitajos y zarpazos. Cada pata perdida sube 12.5 puntos la probabilidad de exponer el apéndice un turno. Sin patas sigue escupiendo y queda expuesto permanentemente. Sin apéndice ataca con las patas. Si pierde el apéndice y las ocho patas queda inmovilizada. |
 
 - **A / D** desplazan al protagonista una posición. El paso tarda 160 ms. Sal de las zonas marcadas antes del impacto.
 - **Espacio** bloquea un golpe. El hacha hace daño considerable incluso al bloquear. Un barrido total cubre las tres posiciones.
@@ -25,7 +44,7 @@ Cada corte del ataque doble requiere una defensa propia. Las indicaciones 1/2 y 
 ## Acciones y estados
 
 - **Examinar** anticipa el ataque y muestra pistas. Perder una parte puede cambiar el ataque previsto. **Inventario** muestra equipo, consumibles y heridas. Ambas consultas son gratuitas.
-- **Objeto** gasta el turno. Empiezas con dos vendas que detienen todos los sangrados, un antídoto y un tónico que restaura 28 de salud.
+- **Objeto** gasta el turno. En el laboratorio empiezas con dos vendas que detienen todos los sangrados, un antídoto y un tónico que restaura 28 de salud.
 - **Hablar** permite un intento por duelo. El Centinela acepta retirarse si perdió el escudo y sufrió una herida en el torso. El Verdugo debe haber perdido el hacha y al menos la mitad de la resistencia del torso. Tras cortar dos patas, gritar puede exponer el apéndice de la Hiladora. Intentarlo provoca una respuesta salvo que haya tregua.
 - **Registro del duelo** conserva los eventos desde el último reinicio. **Balance de prueba** muestra la resistencia inicial y el daño normal con el equipo actual. La vida restante permanece oculta.
 
@@ -67,7 +86,7 @@ El torso protegido por el escudo no sangra por ese impacto. La carga duplica el 
 
 Cada pierna amputada reduce el fallo de cabeza en 22 puntos porcentuales para el Centinela y el Verdugo, y 34 para el Duelista. Durante la apertura especial del Verdugo cada pierna resta 10 puntos. Cada brazo amputado reduce el fallo de torso en 16 puntos, salvo el brazo del escudo del Centinela. Sin el escudo, el fallo base del torso pasa a 20 % y se elimina la amortiguación del daño. El daño parcial conserva la función de la extremidad hasta su amputación.
 
-La Hiladora tiene 88 % de fallo en el apéndice, que baja al 5 % al exponerlo. Al destruirlo, el fallo de abdomen baja del 62 % al 12 %. Las patas tienen del 16 al 25 % de fallo según su posición.
+La Hiladora tiene 99 % de fallo en el apéndice, que baja al 5 % al exponerlo. Al destruirlo, el fallo de abdomen baja del 62 % al 12 %. Las patas tienen del 16 al 25 % de fallo según su posición.
 
 ## Pruebas y ajustes
 
@@ -83,14 +102,17 @@ El selector de maniquí permite elegir los tres humanos y sus armas. La Hiladora
 
 - Arrastra para girar la cámara. Usa la rueda para acercarte y Mayús + arrastre para mover el encuadre. El botón de casa restablece la cámara.
 - Las poses Guardia, Alzada, Estocada y Bloqueo usan exactamente los ángulos de los cuatro archivos de Santiago. La cámara inicial del editor también conserva su encuadre. Elige un maniquí base. Haz clic sobre una pieza o elige una articulación en la lista. Las rotaciones son locales. El esqueleto admite poses exageradas y no impone límites anatómicos ni evita intersecciones. Comprueba también el perfil.
-- Usa la barra inferior para buscar un instante de la animación. Al cambiar una articulación en pausa ese fotograma se convierte en el punto de partida. Los extremos finales de los movimientos son predefinidos.
+- La barra inferior alterna entre anticipo e impacto. Puedes pausar, ajustar las articulaciones y exportar esa pose individual. Las secuencias usan las dos poses predefinidas de cada ataque.
 - En Equipo y dibujo elige volumen, contorno o silueta. Quita el equipo y los ejes si quieres. PNG conserva la proporción del visor y tiene 2400 px de lado largo. El fondo es transparente por defecto. La cuadrícula y la selección se excluyen del PNG.
-- Exportar secuencia genera 4 columnas × 2 filas en orden de lectura. Cada cuadro tiene 960 px de lado largo. Son ocho instantes de referencia, no intervalos uniformes. Para repetir un encuadre conserva el tamaño de la ventana.
+- Exportar secuencia genera una fila de dos cuadros de 960 px de lado largo. El anticipo va a la izquierda y el impacto a la derecha. Para repetir un encuadre conserva el tamaño de la ventana.
 - Guarda poses en JSON para intercambiarlas. La copia del navegador es de conveniencia y puede perderse al borrar los datos locales.
 
 **Usar guardia** abre el duelo con el rival del editor y guarda su postura y proporciones para ese rival. Para cambiar la orientación del cuerpo usa la articulación Cuerpo entero. La cámara y el equipo del rival se conservan. El daño se resuelve por zona, sin simular colisiones de armas. La visualización oculta las extremidades completas, sin física de miembros desprendidos. Las poses y los efectos se mantienen reutilizables para sprites 2D. La respiración del protagonista y las partículas del duelo se excluyen de las exportaciones.
 
 ## Proyecto
+
+- `world.js` conecta los encuentros con el mapa, el inventario, el historial y el guardado.
+- `terrain.js` dibuja el plano en Canvas y define los obstáculos. `world.css` presenta el mapa y los mensajes.
 
 - `rivals.js` define perfiles, probabilidades, secuencias de ataque y resolución de la defensa. Puedes verificar sus reglas con `node tests/rivals.mjs`.
 - `rig.js` contiene la geometría, las articulaciones, las poses y las animaciones.

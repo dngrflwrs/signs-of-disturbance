@@ -23,7 +23,7 @@ const humans=Object.keys(rivals)
 rivals.arana={
  name:'Hiladora',gear:'Glándula de veneno',time:1250,
  zones:['Apéndice','Abdomen',...Array.from({length:8},(_,i)=>'Pata '+(i<4?'D':'I')+(1+i%4))],
- odds:[88,62,16,19,22,25,16,19,22,25],life:[23,145,...Array(8).fill(18)],
+ odds:[99,62,16,19,22,25,16,19,22,25],life:[23,145,...Array(8).fill(18)],
  hint:'Corta patas. Si pierde el equilibrio, apunta al apéndice dorado. Al romperlo expones el abdomen.'
 }
 const rivalIDs=Object.keys(rivals)
@@ -34,6 +34,7 @@ function exposed(m){return m.hp[0]>0&&(m.openUntil>=m.turn||legCount(m.hp)===0)}
 function hasShield(id,hp){return id==='centinela'&&hp[3]>0}
 function hasAxe(id,hp){return id==='verdugo'&&hp[2]>0&&hp[3]>0}
 function equipmentLabel(id,hp){
+ if(helpless(id,hp))return 'Sin capacidad de atacar'
  if(id==='arana')return (hp[0]?'Veneno':'Sin apéndice')+' · '+legCount(hp)+' patas'
  if(!hp[2]&&!hp[3])return 'Sin brazos · Placaje'
  const right=hp[2]>0,left=hp[3]>0
@@ -88,12 +89,15 @@ const risks={
 }
 const damageTable=[[13,24,24,10,23,23],[21,18,16,34,18,18],[16,25,18,8,16,16]]
 const ourBleed=[.60,.05,.40]
+function helpless(id,hp){
+ return hp.slice(2).every(v=>!v)&&(id!=='arana'||!hp[0])
+}
 function attackPlan(id,hp,turn,roll=Math.random()){
+ if(helpless(id,hp))return []
  const ram={name:'Placaje',clip:4,zone:0,damage:7,block:1,delay:180,weapon:'golpe'}
  if(id==='arana'){
   const legs=hp.flatMap((v,i)=>i>=2&&v?[i]:[])
   if(hp[0]&&(!legs.length||turn%2))return [{name:'Escupitajo',clip:5,zone:0,damage:11,block:3,weapon:'veneno'}]
-  if(!legs.length)return [ram]
   const leg=legs[Math.floor(roll*legs.length)]
   return [{name:'Zarpazo',clip:6,leg,zone:leg<6?1:2,damage:21,block:4,weapon:'garra'}]
  }

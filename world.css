@@ -1,0 +1,89 @@
+.worldOnly,body.roaming main,body.roaming #export,body.expedition #opponents,body.expedition #reset,body.expedition #oddsPanel,body.expedition #other,body.expedition #other~section,#leaveFight[hidden],#interact[hidden]{display:none!important}
+body.roaming #field{display:grid!important}
+body.roaming #pack{display:flex!important}
+#pack{padding:9px 14px;gap:9px;background:#293d37;color:#fffdf2;border-color:#293d37}
+#pack svg,#mapTools svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.65}
+#field{max-width:1780px;margin:auto;height:calc(100dvh - 76px);min-height:520px;grid-template-columns:minmax(0,1fr) 304px;grid-template-rows:minmax(0,1fr) 59px}
+#terrain{position:relative;background:#dfdfc9;overflow:hidden;isolation:isolate}
+#atlas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+#compass{position:absolute;top:16px;left:21px;text-align:center;pointer-events:none;color:#34463b;font:600 13px Georgia;text-shadow:0 1px #fff}
+#compass svg{display:block;width:52px;stroke:currentColor;fill:currentColor;stroke-width:1.35;filter:drop-shadow(0 1px 2px #fff9)}
+#mapTools{position:absolute;right:20px;top:20px;display:grid;gap:1px;border:1px solid #837b6b61;border-radius:7px;background:#cbc8b8;overflow:hidden;box-shadow:0 2px 7px #312c1f17}
+#mapTools button{border:0;border-radius:0;width:36px;height:36px;font:21px system-ui;padding:0}
+#mapTools button:hover{background:#e7e5d8}
+#notice,#interact,#line{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;z-index:4}
+#notice,#line{top:13%;opacity:0;pointer-events:none;background:#252e29ed;color:#fffce9;font:italic 17px/1.35 Georgia;padding:9px 16px;border-radius:4px;box-shadow:0 2px 7px #322b1c1f}
+#notice{top:24px;transition:opacity .25s}
+#notice.visible{opacity:1}
+#interact{bottom:25px;background:#283932;color:#fffcec;border-color:#283932;box-shadow:0 2px 7px #25261933;font-size:14px;gap:10px;padding:10px 18px}
+#interact:hover,#pack:hover{background:#41594f}
+#mapKeys,#mapKeys span,#legend,#legend div,#savebar{display:flex;align-items:center}
+#mapKeys{padding:0 22px;gap:24px;font-size:13px;border-top:1px solid var(--line)}
+#mapKeys span{gap:4px}
+#mapKeys kbd:last-of-type{margin-right:4px}
+#mapKeys .clickHint{margin-left:auto;color:var(--muted)}
+#mapKeys .tapHint{display:none}
+kbd{display:inline-block;text-align:center;font:12px/21px monospace;min-width:23px;border:1px solid #c8c8be;border-radius:4px;box-shadow:0 1px #25261f22}
+#pack kbd,#interact kbd{border-color:#f0f0dc6b;color:#fffc}
+#sidebar{grid-area:1/2/3/3;display:flex;flex-direction:column}
+#sidebar section{padding:22px 23px}
+#sidebar .location{padding-top:28px}
+.location small,#pages small{font:11px monospace;letter-spacing:1.55px;color:#93442e}
+.location h1{margin:10px 0 15px;font:32px/1.1 Georgia;letter-spacing:-1.4px}
+#counters,#injuries,#loadout,#legend,#savebar{font-size:13px;color:#686960}
+#loadout{margin-top:13px;color:#363931}
+#injuries:not(:empty){color:#923622;margin-top:6px}
+#wellbeing{font:italic 17px Georgia;color:#376756}
+#logBox{flex:1;min-height:188px;overflow:auto}
+#allEvents,#newGame{padding:3px 0;color:#86402c;display:inline;border:none;background:none;font-size:12px}
+#allEvents:hover,#newGame:hover{text-decoration:underline}
+#field ol,#folio ol{margin:8px 0 0;padding:0;font-size:13px;line-height:1.55}
+#field li,#folio li{padding:10px 0;list-style:none;display:flex;gap:14px}
+#field li+li,#folio li+li{border-top:1px solid var(--line)}
+#field li span,#folio li span{font:12px/20px monospace;color:#8d8b7d}
+#sidebar #legend{gap:16px;font-size:12px;padding:18px;justify-content:center}
+#legend div{gap:6px}
+#legend i{width:12px;height:12px;background:#497f76;border:1.5px solid #214641;border-radius:50%}
+#legend div:nth-child(2) i{background:#f1d8c4;border:1.5px solid #883e2c;border-radius:1px}
+#legend div:nth-child(3) i{background:#e3ad52;border:1.5px solid #694e29;border-radius:1px}
+#sidebar #savebar{justify-content:space-between;font-size:12px;height:59px;padding-block:13px}
+#saveState:before{content:"";display:inline-block;margin-right:8px;width:7px;height:7px;background:#5d806d;border-radius:50%}
+#folio{width:min(460px,92vw);max-height:86dvh;overflow:auto;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:22px 26px;box-shadow:0 22px 80px #1b252633}
+#folio::backdrop{background:#1f312e66}
+#folio h2{font:27px Georgia}
+#closeBook{font-size:21px;width:34px;height:34px}
+#pages small{margin:21px 0 7px}
+.bagRow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);gap:8px}
+.bagRow p{margin:3px 0 0;font-size:12px}
+#pages>button{display:inline-block;margin:16px 10px 0 0}
+#leaveFight{width:100%;margin:10px 0;background:#293d37;color:white}
+#percent{min-width:62px}
+@media(max-width:1000px){
+ nav button{padding-inline:14px}
+ #mapKeys{gap:14px;padding:0 12px}
+ #mapKeys .clickHint{display:none}
+}
+@media(max-width:850px){
+ #field{grid-template-columns:100%;grid-template-rows:clamp(400px,62dvh,760px) auto auto;height:auto}
+ #sidebar{grid-area:3/1;border:none}
+ #mapKeys{grid-area:2/1;min-height:46px;flex-wrap:wrap;border-bottom:1px solid var(--line);justify-content:center}
+ #sidebar section,#sidebar .location{padding:15px 20px}
+ #sidebar .location h1{font-size:26px;margin:5px 0 8px}
+ #logBox{min-height:0}
+ #pack{padding:7px 8px;font-size:12px}
+ #notice{top:86px}
+ #line{font-size:14px;top:16%;max-width:85%}
+ #interact{bottom:16px}
+}
+@media(max-width:550px){
+ #mapKeys span{display:none}
+ #mapKeys .tapHint{display:flex}
+ #pack kbd{display:none}
+ #compass{left:10px;top:10px}
+ #mapTools{right:11px;top:11px}
+}
+#stage #report{position:absolute;top:32%;left:4%;padding:6px 11px;background:#fffbeded;border-radius:4px;font-size:14px;max-width:30%;z-index:3;pointer-events:none;color:#393d35;opacity:0}
+#stage #report[data-kind=parry]{color:#175344}
+#stage #report[data-kind=miss],#stage #report[data-kind=hurt]{color:#9b3720}
+#stage #line:empty,#stage #report:empty{display:none}
+@media(max-width:550px){#stage #report{font-size:11px;top:35%;max-width:25%;padding:4px}}

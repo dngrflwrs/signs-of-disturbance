@@ -7,17 +7,22 @@ function logLine(msg,ongoing=false){
  el.textContent='T'+match.turn+' · '+msg
  $('history').prepend(el)
  $('history').scrollTop=0
- if(!ongoing||!$('line').textContent)$('line').textContent=msg
+ const line=$('line')
+ if(ongoing&&line.textContent&&line.getAnimations().some(a=>a.playState==='running'))return
+ line.textContent=msg
+ line.getAnimations().forEach(a=>a.cancel())
+ line.animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],{duration:3100})
 }
 function isSpider(){return enemy==='arana'}
-function victory(m){return !m.hp[1]||(!isSpider()&&!m.hp[0])}
+function victory(m){return !m.hp[1]||(!isSpider()&&!m.hp[0])||helpless(enemy,m.hp)}
 function foeLoss(m,i){
  delete m.wounds[i]
  const who=rivals[enemy].name
+ if(helpless(enemy,m.hp))return (isSpider()?'La ':'El ')+who+' ya no puede atacar. El duelo termina.'
  if(isSpider()){
-  if(i===0)return legCount(m.hp)?'Cae el apéndice. El abdomen queda expuesto. Aún puede golpear.':'Sin patas ni apéndice, solo puede embestir.'
+  if(i===0)return 'Cae el apéndice. El abdomen queda expuesto. Aún puede golpear.'
   if(i===1)return 'El abdomen cede.'
-  if(!m.hp[0])return legCount(m.hp)?'Pierde otra pata. Aún puede golpear.':'Sin patas ni apéndice, solo puede embestir.'
+  if(!m.hp[0])return 'Pierde otra pata. Aún puede golpear.'
   if(Math.random()<stumbleChance(m.hp)){
    m.openUntil=m.turn+1
    return legCount(m.hp)?'La Hiladora pierde el equilibrio. Su apéndice queda expuesto.':'Ya no tiene patas. El apéndice queda expuesto y aún escupe.'

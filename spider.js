@@ -53,7 +53,8 @@ function spiderRig(){
  root.add(drop)
  function pose(m,t,selected){
   const count=legCount(m.hp),open=exposed(m)
-  const a=m.phase===defend?Math.max(0,Math.min(1,(t-m.start)/m.duration)):0
+  const ready=m.phase===defend&&!m.cued, impact=m.phase===defend&&m.cued||m.until>t
+  const a=impact?1:0
   const strike=m.sequence?.[m.index]
   const force=m.impact?Math.max(0,1-(t-m.impact.time)/240):0
   const lowered=(open?.16:0)+.035*(8-count)
@@ -61,21 +62,21 @@ function spiderRig(){
   body.position.y=.68-lowered-(m.hp[1]?0:.19)
   body.rotation.z=open?.18:0
   sac.position.y=1.16-lowered
-  sac.rotation.x=(open?.45:0)+(m.type===5?.68*a**4-.20*Math.sin(Math.PI*a):0)
+  sac.rotation.x=(open?.45:0)+(m.type===5?.68*a**4-(ready?.20:0):0)
   sac.rotation.z=open?-.49:0
   centres[0].material.color.setHex(open?0xffbf4b:acid)
   for(const p of legs){
    const active=p.userData.part===strike?.leg
    p.position.y=.69-lowered
-   p.rotation.x=active?-.8*Math.sin(Math.PI*a):0
-   p.rotation.z=(p.userData.part<6?-1:1)*(lowered*.8+(active?.49*Math.sin(Math.PI*a):0))
+   p.rotation.x=active?(ready?-.65:a*.5):0
+   p.rotation.z=(p.userData.part<6?-1:1)*(lowered*.8+(active?(ready?.49:-a*.3):0))
   }
   drop.visible=m.type===5&&a>.72&&m.hp[0]>0
   if(drop.visible){
-   const u=(a-.72)/.28
+   const u=m.phase===defend?1-(m.end-t)/m.window:1
    drop.position.set((m.mask[0]-1)*u*1.28,1.55-lowered-1.4*u+.15*Math.sin(u*Math.PI),.54+u*1.16)
   }
-  root.position.z=(m.type===4?.42*a**3:0)-force*.06
+  root.position.z=0
   for(const mesh of pieces){
    const i=mesh.userData.part
    mesh.material.emissive.setHex(i===selected?0x6d300e:0)

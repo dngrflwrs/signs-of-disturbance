@@ -17,20 +17,12 @@ const templates={
  'Bloqueo':{"base":[0,0,0],"hip":[0,4,0],"rib":[16,18,1],"head":[-7,36,-1],"ra":[-10,-35,-34],"re":[-75,0,0],"rw":[-1,9,0],"la":[-56,-22,9],"le":[-42,-5,0],"lw":[0,0,0],"rt":[-25,0,-15],"rk":[54,0,0],"rf":[-29,0,0],"lt":[-51,0,14],"lk":[51,0,0],"lf":[0,12,0]}
 }
 function full(p){return Object.fromEntries(Object.keys(joints).map(k=>[k,[...(p[k]||[0,0,0])]]))}
-function mix(a,b,n){
- let p={}
- for(let k in joints)p[k]=a[k].map((v,i)=>v+(b[k][i]-v)*n)
- return p
-}
 function motion(start,index,t){
  const wide={...stance,ra:[-35,-28,-76],re:[-22,0,0],rw:[-48,-18,0],rib:[9,-31,-10],head:[-4,44,3]}
  const across={...stance,ra:[-90,57,-8],re:[-19,0,0],rw:[-56,0,0],rib:[14,38,9],la:[7,0,30],head:[-9,-12,0]}
  const ready=[{...stance,ra:[21,0,-25],re:[-105,0,0],rw:[12,0,0],rib:[0,-20,0]},across,wide,templates.Alzada,stance][index]
  const impact=[templates.Estocada,wide,across,{...templates.Estocada,ra:[-86,0,-12],re:[-14,0,0],rw:[93,0,0],rib:[25,12,4]},templates.Bloqueo][index]
- const ease=v=>v*v*(3-2*v)
- if(t<.52)return mix(start,full(ready),ease(t/.52))
- if(t<.77)return mix(full(ready),full(impact),ease((t-.52)/.25))
- return mix(full(impact),start,ease((t-.77)/.23))
+ return full(t<.65?ready:impact)
 }
 function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
@@ -276,8 +268,5 @@ function attackMotion(id,start,clip,t){
    full({...start,ra:[-55,15,-13],la:[-55,-15,13],re:[-66,18,0],le:[-66,-18,0]})
   ][clip]
  }
- const ease=v=>v*v*(3-2*v)
- if(t<.52)return mix(start,ready,ease(t/.52))
- if(t<.77)return mix(ready,impact,ease((t-.52)/.25))
- return mix(impact,start,ease((t-.77)/.23))
+ return full(t<.65?ready:impact)
 }

@@ -18,6 +18,7 @@ for(const [id,def] of Object.entries(rivals)){
   assert.equal(hasAxe(id,hp),id==='verdugo'&&left&&right)
   for(let turn=1;turn<=6;turn++)for(const roll of [0,.35,.65,.99]){
    const seq=attackPlan(id,hp,turn,roll)
+   if(mask===15){assert.equal(seq.length,0);continue}
    assert.equal(seq.length,id==='duelista'&&right&&left&&turn%3===0?2:1)
    if(seq.length===2)assert.notEqual(seq[0].zone,seq[1].zone)
    const unarmed=id==='verdugo'?!(right&&left):id==='centinela'?!right:!(right||left)
@@ -44,12 +45,13 @@ for(let mask=0;mask<512;mask++){
  const legs=hp.slice(2).filter(Boolean).length
  const miss=i=>missChance('arana',hp,spider.odds,i)
  assert.equal(stumbleChance(hp),(8-legs)/8)
- assert.equal(miss(0),legs?88:5)
+ assert.equal(miss(0),legs?99:5)
  assert.equal(miss(1),hp[0]?62:12)
  assert.equal(exposed({hp,openUntil:2,turn:2}),!!hp[0])
  assert.equal(exposed({hp,openUntil:2,turn:3}),!!hp[0]&&!legs)
  for(const t of [1,2])for(const r of [0,.45,.9999]){
   const [a]=attackPlan('arana',hp,t,r)
+  if(!hp[0]&&!legs){assert.equal(a,undefined);continue}
   assert.equal(a.weapon,hp[0]&&(!legs||t===1)?'veneno':legs?'garra':'golpe')
   if(a.weapon==='garra')assert.ok(hp[a.leg])
   if(a.weapon==='veneno')assert.equal(defenseResult(a,false,'parry').kind,'hurt')
@@ -86,3 +88,14 @@ assert.deepEqual(applied,[[2,2,4],[3,2,4],[4,2,4]])
 assert.equal(Object.keys(wounds).length,0)
 assert.deepEqual([1,3,4,7,10,20].map(tempo),[1,1,.9,.8,.7,.7])
 console.log('OK · 512 estados de la Hiladora, desarme, daño, efectos, ritmo y aperturas')
+const rig=readFileSync(new URL('../rig.js',import.meta.url),'utf8')
+const {guardPose,attackMotion}=runInNewContext(rig+'\n;({guardPose,attackMotion})',{T:{}})
+for(const id of ['centinela','verdugo','duelista']){
+ const start=guardPose(id)
+ for(let clip=0;clip<5;clip++){
+  const poses=Array.from({length:101},(_,i)=>JSON.stringify(attackMotion(id,start,clip,i/100)))
+  assert.equal(new Set(poses).size,2,id+' · '+clip)
+  assert.notEqual(poses[52],poses[77])
+ }
+}
+console.log('OK · 15 secuencias de dos poses')
