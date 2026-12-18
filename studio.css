@@ -120,3 +120,14 @@ body.battle #lanes i.active:not(.danger){border-width:2px}
  #volume{width:56px}
  .logo svg{width:28px}
 }
+
+/* Potencia: recurso de combate, separado de la descripción de heridas. */
+#power{position:absolute;top:24px;right:24px;z-index:1;width:142px;pointer-events:none;font-size:11px;letter-spacing:.6px}
+#power>div:first-child{display:flex;justify-content:space-between;gap:5px;margin-bottom:5px}
+#powerSegments{display:flex;gap:4px;height:8px}
+#powerSegments i{flex:1;border:1px solid currentColor;border-radius:3px;opacity:.4}
+#powerSegments i.filled{background:#b97930;border-color:#b97930;opacity:1}
+#power.ready b{color:var(--tone);font-weight:bold}
+#power.ready #powerSegments i{background:#ecc16c;border-color:#a8752b;box-shadow:0 0 6px #d99832aa}
+#targets b .effective{display:inline;font:10px system-ui;color:var(--muted);margin-left:5px}
+@media(max-width:600px){#power{right:12px;top:12px;width:110px;font-size:10px}}

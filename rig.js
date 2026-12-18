@@ -7,20 +7,14 @@ const joints={
  rt:'Cadera derecha',rk:'Rodilla derecha',rf:'Tobillo derecho',
  lt:'Cadera izquierda',lk:'Rodilla izquierda',lf:'Tobillo izquierdo'
 }
-const stance={
- hip:[0,4,0],rib:[7,-6,2],head:[-4,13,-2],
- ra:[-22,7,-24],re:[-56,15,4],rw:[8,-26,0],
- la:[-32,-6,21],le:[-40,-12,0],
- rt:[-14,0,-11],rk:[23,0,0],rf:[-9,-10,0],
- lt:[-28,0,13],lk:[24,0,0],lf:[4,12,0]
-}
+const stance={"base":[0,0,0],"hip":[0,4,0],"rib":[10,0,2],"head":[4,29,-2],"ra":[-22,7,-24],"re":[-56,15,4],"rw":[8,-26,0],"la":[-32,3,21],"le":[-40,-12,0],"lw":[0,0,0],"rt":[-14,0,-11],"rk":[23,0,0],"rf":[-9,-10,0],"lt":[-28,18,13],"lk":[33,15,0],"lf":[4,12,0]}
 const templates={
  'Guardia':stance,
  'Reposo':{ra:[3,0,-9],la:[-4,0,9],re:[-12,0,0],le:[-10,0,0],rt:[0,0,-6],lt:[0,0,6],rf:[0,-9,0],lf:[0,9,0]},
  'Abierta':{ra:[0,0,-85],la:[0,0,85],rt:[0,0,-7],lt:[0,0,7]},
- 'Estocada':{...stance,hip:[0,17,-3],rib:[22,30,0],head:[-17,-14,0],ra:[-109,-39,-4],re:[-5,1,0],rw:[90,-12,0],la:[20,0,35],le:[-30,0,0],rt:[-45,0,-14],rk:[50,0,0],rf:[-5,0,0],lt:[20,0,15],lk:[5,0,0],lf:[-25,16,0]},
- 'Alzada':{...stance,rib:[-11,-16,0],head:[14,22,0],ra:[-151,-15,-24],re:[-45,0,0],rw:[-4,0,0],la:[-27,0,32]},
- 'Bloqueo':{...stance,rib:[13,-19,1],head:[-9,36,-1],la:[-56,-22,9],le:[-42,-5,0],ra:[-10,-35,-34],re:[-75,0,0],rw:[4,-10,0],rt:[-25,0,-15],rk:[54,0,0],rf:[-29,0,0],lt:[-51,0,14],lk:[51,0,0],lf:[0,12,0]}
+ 'Estocada':{"base":[0,0,0],"hip":[0,17,-3],"rib":[22,30,0],"head":[-17,-14,0],"ra":[-109,-22,-4],"re":[-5,1,0],"rw":[90,-12,0],"la":[20,0,35],"le":[-30,0,0],"lw":[0,0,0],"rt":[-45,0,-14],"rk":[50,0,0],"rf":[-5,0,0],"lt":[20,0,15],"lk":[5,0,0],"lf":[-25,16,0]},
+ 'Alzada':{"base":[0,0,0],"hip":[0,4,0],"rib":[6,1,0],"head":[11,21,0],"ra":[-141,-15,-24],"re":[-55,0,0],"rw":[-4,0,0],"la":[-27,0,32],"le":[-40,-12,0],"lw":[0,0,0],"rt":[-14,0,-11],"rk":[23,0,0],"rf":[-9,-10,0],"lt":[-9,20,13],"lk":[24,0,0],"lf":[4,12,0]},
+ 'Bloqueo':{"base":[0,0,0],"hip":[0,4,0],"rib":[16,18,1],"head":[-7,36,-1],"ra":[-10,-35,-34],"re":[-75,0,0],"rw":[-1,9,0],"la":[-56,-22,9],"le":[-42,-5,0],"lw":[0,0,0],"rt":[-25,0,-15],"rk":[54,0,0],"rf":[-29,0,0],"lt":[-51,0,14],"lk":[51,0,0],"lf":[0,12,0]}
 }
 function full(p){return Object.fromEntries(Object.keys(joints).map(k=>[k,[...(p[k]||[0,0,0])]]))}
 function mix(a,b,n){
@@ -147,7 +141,7 @@ function rig(hero=false){
   oval(foot,0,0,0,.047,.051,.05,'joint')
   mesh(foot,rings([[-.08,.066,.138,.063],[-.045,.069,.138,.063],[.003,.052,.083,.019],[.018,.041,.057,0]],12))
  }
- function pose(p,shape,yaw){
+ function pose(p,shape,yaw,damage){
   root.rotation.y=yaw*rad
   for(let k in nodes){let [x,y,z]=p[k];nodes[k].rotation.set(x*rad,y*rad,z*rad,'YXZ')}
   shell.scale.x=shape.chest;head.scale.setScalar(shape.skull)
@@ -158,15 +152,17 @@ function rig(hero=false){
   }
   body.position.y=0;body.updateWorldMatrix(true,true)
   let low=Infinity
-  for(let s of ['l','r'])for(let z of [-.063,.19])for(let x of [-.04,.04]){
+  for(let s of ['l','r'].filter(s=>!damage||damage[s==='r'?4:5]>0))for(let z of [-.063,.19])for(let x of [-.04,.04]){
    const pt=nodes[s+'f'].localToWorld(new V(x,-.08,z))
    low=Math.min(low,pt.y)
   }
-  body.position.y=-low
+  body.position.y=Number.isFinite(low)?-low:.26
  }
  const flat=new T.MeshBasicMaterial({color:0xf8f6ed}),solid=new T.MeshBasicMaterial({color:0x25292b})
  pieces.forEach(m=>m.original=m.material)
  function display(opt,select,damage){
+  // Ocultar el árbol entero retira también el arma, las guías y el contorno.
+  for(const [joint,index] of [['head',0],['ra',2],['la',3],['rt',4],['lt',5]])nodes[joint].visible=!damage||damage[index]>0
   equipment[0].visible=opt.armed&&(!damage||damage[2]>0)
   equipment[1].visible=opt.shield&&(!damage||damage[3]>0)
   equipment.mace.visible=opt.weapon===1;equipment.blade.visible=opt.weapon!==1
@@ -179,6 +175,10 @@ function rig(hero=false){
    m.children[0].visible=opt.style!==2
    m.original.color.set(damage&&!damage[part]?0x9e5649:color[type])
    m.original.emissive.set(select===owner||select===part?0x6d300e:0)
+   if(opt.charged&&(m===equipment.blade||m.parent===equipment.mace||m.parent===equipment[0])){
+    m.original.color.setHex(0xe7c98e)
+    m.original.emissive.setHex(0xb76516)
+   }
   })
  }
  return {root,nodes,pose,display,pieces}

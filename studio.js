@@ -21,7 +21,7 @@ gradient.addColorStop(0,'#221c17a0');gradient.addColorStop(1,'#221c1700')
 ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
 const shadow=new T.Mesh(new T.PlaneGeometry(1.55,.85),new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),transparent:true,opacity:.46,depthWrite:false}))
 shadow.rotation.x=-Math.PI/2;shadow.position.y=.003;scene.add(shadow)
-const defaults=()=>({pose:full(stance),name:'Guardia',yaw:-39,tilt:6,focal:48,zoom:100,pan:0,lift:0,chest:1,arm:1,leg:1,skull:1,grid:true,lines:true,plate:false,armed:true,shield:true,style:0,paper:'#dedbd2'})
+const defaults=()=>({pose:full(stance),name:'Guardia',yaw:-39,tilt:6,focal:48,zoom:94.17645335842491,pan:0,lift:0,chest:1,arm:1,leg:1,skull:1,grid:true,lines:true,plate:false,armed:true,shield:true,style:0,paper:'#dedbd2'})
 let state=defaults(),w=1,h=1,battle=false,chosen='rib',marked=false,playing=false,tick=0,then=0,source=null,undo=[],redo=[],match=null
 const modelKeys=['grid','lines','plate','armed','shield']
 function validate(obj){
@@ -36,8 +36,8 @@ function validate(obj){
  for(let k in joints)if(!Array.isArray(obj.pose[k])||obj.pose[k].length!==3||!obj.pose[k].every(n=>Number.isFinite(n)&&Math.abs(n)<=180))throw Error()
  return obj
 }
-try{if(localStorage.sod02)state=validate(JSON.parse(localStorage.sod02))}catch{}
-function remember(){try{localStorage.sod02=JSON.stringify(state)}catch{}}
+try{if(localStorage.sodEditor04)state=validate(JSON.parse(localStorage.sodEditor04))}catch{}
+function remember(){try{localStorage.sodEditor04=JSON.stringify(state)}catch{}}
 function checkpoint(){undo.push(JSON.stringify(state));if(undo.length>80)undo.shift();redo=[];historyButtons()}
 function historyButtons(){$('back').disabled=!undo.length;$('forward').disabled=!redo.length}
 function restore(from,to){if(!from.length)return;freeze();to.push(JSON.stringify(state));state=JSON.parse(from.pop());sync();remember()}
@@ -103,7 +103,7 @@ function slider(parent,label,key,min,max,step,unit){
  input.oninput=()=>{
   const n=+input.value
   if(parent==='angles'){freeze();state.pose[chosen][key]=n;marked=true}
-  else if(parent==='timing')times[key]=n
+  else if(parent==='timing'){times[key]=n;storeOptions();if(key==='charge'&&match){match.power=Math.min(match.power,n);powerHUD(match)}}
   else state[key]=n
   refresh();caption();render();remember()
  }
@@ -212,24 +212,26 @@ canvas.onwheel=e=>{if(!battle){e.preventDefault();state.zoom=clamp(state.zoom*Ma
 canvas.title='Mayús + arrastrar para mover el encuadre'
 // El maniquí y la demo comparten el esqueleto, pero el reposo y los efectos
 // del combate nunca se escriben en los fotogramas del editor.
-const times={attack:1500,parry:225}
+const times={attack:1500,parry:225,charge:3}
 slider('timing','Preparación','attack',750,2300,25,' ms')
 slider('timing','Parry','parry',50,450,25,' ms')
+slider('timing','Parries para cargar','charge',2,6,1,'')
 const targets=['Cabeza','Torso','Brazo · espada','Brazo · escudo','Pierna derecha','Pierna izquierda']
 const hp0=[48,75,36,34,32,32],laneX=[.23,.5,.77]
 const sounds=soundSystem(),fx=visualSystem($('sparks'))
-const baseOdds=[35,18,7,25,10,10,5]
+const baseOdds=[95,78,15,35,20,20,38]
 const oddsNames=['Cabeza','Torso cubierto','Brazo de espada','Brazo de escudo','Pierna derecha','Pierna izquierda','Torso sin escudo']
 let odds=[...baseOdds]
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 for(let id of ['motion','particles'])$(id).checked=!reduced
 try{
- const data=JSON.parse(localStorage.sodCombat03)
+ const data=JSON.parse(localStorage.sodCombat04)
  if(data.odds.length===7&&data.odds.every(x=>Number.isInteger(x)&&x>=0&&x<=100))odds=data.odds
- for(let id of ['motion','particles','hints'])if(typeof data[id]==='boolean')$(id).checked=data[id]
+ if(validTimes(data.times))Object.assign(times,data.times)
+ for(let id of ['motion','particles','hints','showOdds'])if(typeof data[id]==='boolean')$(id).checked=data[id]
 }catch{}
 function storeOptions(){
- try{localStorage.sodCombat03=JSON.stringify({odds,motion:$('motion').checked,particles:$('particles').checked,hints:$('hints').checked})}catch{}
+ try{localStorage.sodCombat04=JSON.stringify({odds,times,motion:$('motion').checked,particles:$('particles').checked,hints:$('hints').checked,showOdds:$('showOdds').checked})}catch{}
 }
 const oddsInputs=oddsNames.map((name,i)=>{
  const label=document.createElement('label')
@@ -237,22 +239,38 @@ const oddsInputs=oddsNames.map((name,i)=>{
  const out=document.createElement('output'),input=document.createElement('input')
  Object.assign(input,{type:'range',min:0,max:100,step:1,id:'chance'+i})
  label.append(out,input);$('odds').append(label)
- input.oninput=()=>{odds[i]=+input.value;out.value=odds[i]+' %';storeOptions()}
+ input.oninput=()=>{odds[i]=+input.value;out.value=odds[i]+' %';storeOptions();refreshReadouts()}
  return value=>{input.value=value;out.value=value+' %'}
 })
-function setOdds(values){odds=[...values];oddsInputs.forEach((f,i)=>f(odds[i]));storeOptions()}
+function setOdds(values){odds=[...values];oddsInputs.forEach((f,i)=>f(odds[i]));storeOptions();refreshReadouts()}
 oddsInputs.forEach((f,i)=>f(odds[i]))
 $('noMiss').onclick=()=>setOdds(baseOdds.map(()=>0))
 $('restoreOdds').onclick=()=>setOdds(baseOdds)
-function missRate(m,i){return m.bonus?0:odds[i===1&&!m.hp[3]?6:i]}
+// Las aperturas dependen de pérdidas permanentes, nunca de un estado temporal.
+function missRate(m,i){
+ const n=odds[i===1&&!m.hp[3]?6:i],h=m.hp
+ const legs=Number(!h[4])+Number(!h[5])
+ const reduction=i===0?(!h[3]?26:0)+(!h[2]?16:0)+legs*22:
+ i===1?(!h[2]?16:0)+legs*16:legs*8
+ return clamp(n-reduction,0,100)
+}
+function refreshReadouts(){if(match)hud($('status').textContent)}
+function validTimes(t){return t&&Number.isInteger(t.attack)&&t.attack>=750&&t.attack<=2300&&Number.isInteger(t.parry)&&t.parry>=50&&t.parry<=450&&Number.isInteger(t.charge)&&t.charge>=2&&t.charge<=6}
+function powerHUD(m){
+ const max=times.charge,ready=m.power>=max
+ $('powerLabel').textContent=ready?'Lista':m.power+' / '+max
+ $('power').classList.toggle('ready',ready)
+ $('powerSegments').replaceChildren(...Array.from({length:max},(_,i)=>{const el=document.createElement('i');el.classList.toggle('filled',i<m.power);return el}))
+}
+
 const basePose=full(stance),baseShape=defaults()
 const heroRest=full({...stance,ra:[-14,12,-44],re:[-55,12,0],rw:[4,-50,0]})
 const choose=0,defend=1,swing=2,over=3
 let hover=-1,dirty=true,custom=null
-try{if(localStorage.sodFighter)custom=validate(JSON.parse(localStorage.sodFighter))}catch{}
+try{if(localStorage.sodFighter04)custom=validate(JSON.parse(localStorage.sodFighter04))}catch{}
 function setGuard(val){
  custom=val
- try{if(val)localStorage.sodFighter=JSON.stringify(val);else localStorage.removeItem('sodFighter')}catch{}
+ try{if(val)localStorage.sodFighter04=JSON.stringify(val);else localStorage.removeItem('sodFighter')}catch{}
  reset();dirty=true
 }
 $('apply').onclick=()=>{stop();setGuard(JSON.parse(JSON.stringify(state)));location.hash='duelo';say('Guardia actualizada · Duelo reiniciado')}
@@ -273,9 +291,9 @@ function hud(msg){
  $('weapon').disabled=m.phase!==choose
  ;[...$('targets').children].forEach((b,i)=>{
   const current=m.hp[i]
-  const lost=['Vencido','Vencido','Desarmado','Sin escudo','Inutilizada','Inutilizada']
+  const lost=['Vencido','Vencido','Amputado','Amputado','Amputada','Amputada']
   const label=!current?lost[i]:current<=hp0[i]*.35?'Daño grave':current<hp0[i]?'Con daño':i===1&&m.hp[3]?'Cubierto':''
-  b.innerHTML=targets[i]+'<b class="'+(current<hp0[i]?'hurt':'')+'">'+label+'</b>'
+  b.innerHTML=targets[i]+'<b class="'+(current<hp0[i]?'hurt':'')+'">'+label+(current&&$('showOdds').checked?'<small class=effective>'+missRate(m,i)+' % fallo</small>':'')+'</b>'
   b.classList.toggle('lost',!current)
   b.disabled=m.phase!==choose||!current
  })
@@ -285,7 +303,7 @@ function hud(msg){
   b.classList.toggle('chosen',m.phase===defend&&((key===' '&&m.action==='block')||(key==='f'&&m.action==='parry')))
  }
  $('clock').classList.toggle('active',m.phase===defend)
- lanes();dirty=true
+ lanes();powerHUD(m);dirty=true
 }
 function lanes(){
  const m=match
@@ -296,10 +314,11 @@ function lanes(){
  })
 }
 $('hints').onchange=()=>{lanes();storeOptions()}
+$('showOdds').onchange=()=>{storeOptions();refreshReadouts()}
 $('motion').onchange=$('particles').onchange=()=>{if(!$('particles').checked)fx.clear();dirty=true;storeOptions()}
 $('weapon').onchange=()=>{dirty=true;sounds.unlock();sounds.play('rustle')}
 function reset(){
- match={hp:[...hp0],life:100,turn:1,phase:choose,pos:1,from:1,step:-1000,mask:[],bonus:false,action:'',until:0,target:-1,paused:0,impact:null,playerImpact:null}
+ match={hp:[...hp0],life:100,turn:1,phase:choose,pos:1,from:1,step:-1000,mask:[],power:0,action:'',until:0,target:-1,paused:0,impact:null,playerImpact:null}
  $('pause').hidden=true;hover=-1;fx.clear()
  $('defaultGuard').disabled=!custom
  $('customNote').textContent=custom?'Guardia personalizada. El duelo conserva su cámara, espada y escudo.':'Centinela común · Guardia original'
@@ -319,10 +338,11 @@ function hit(i){
   stage.scrollIntoView({block:'start',behavior:'instant'})
  }
  m.miss=Math.random()*100<missRate(m,i)
- m.charged=m.bonus;m.bonus=false;m.contacted=false;m.playerImpact=null;m.impact=null
+ m.coveredMiss=m.miss&&(i===0||i===1)&&!!m.hp[3]
+ m.charged=m.power>=times.charge;m.contacted=false;m.playerImpact=null;m.impact=null
  m.phase=swing;m.swingStart=performance.now();m.action='';m.until=0;hover=-1
  sounds.play(['slash','swing','thrust'][m.weapon],(m.pos-1)*.32)
- report('');hud((m.charged?'Contraataque':'Ataque')+' · '+targets[i])
+ report('');hud((m.charged?'Ataque cargado':'Ataque')+' · '+targets[i])
 }
 // Coordenadas del punto de impacto a partir de la pose y la cámara actuales.
 function anchor(node,offset){
@@ -338,21 +358,23 @@ function contact(m,t){
  const i=m.target,pan=i===2||i===4?-.24:i>=3?.24:0
  const where=m.strikePoint||[.5,.3]
  if(m.miss){
-  sounds.play('miss',pan);fx.burst('miss',where,t,pan>=0?1:-1)
-  report('Fallaste · '+targets[i],'miss')
+  sounds.play(m.coveredMiss?'block':'miss',pan);fx.burst(m.coveredMiss?'block':'miss',m.coveredMiss?m.guardPoint||where:where,t,pan>=0?1:-1)
+  report((m.coveredMiss?'Interceptado':'Fallaste')+' · '+targets[i],'miss')
   return
  }
  const covered=i===1&&m.hp[3]>0
+ if(m.charged)m.power=0
  const damage=[[13,24,24,10,23,23],[21,18,16,34,18,18],[16,25,18,8,16,16]][m.weapon][i]
- m.hp[i]=Math.max(0,m.hp[i]-Math.floor(damage*(m.charged?2:1)*(covered?.45:1)))
+ m.hp[i]=i===0?0:Math.max(0,m.hp[i]-Math.floor(damage*(m.charged?2:1)*(covered?.45:1)))
+ powerHUD(m)
  const broken=!m.hp[i]
  const kind=broken?'break':covered||i===3?'block':['cut','impact','pierce'][m.weapon]
  sounds.play(kind,pan)
  fx.burst(kind,where,t,pan<0?-1:1)
  m.impact={time:t,index:i,kind}
- const disabled=['Golpe decisivo','Golpe decisivo','El rival perdió la espada','Escudo inutilizado','El rival cojea','El rival cojea']
+ const disabled=['Golpe decisivo','Golpe decisivo','Brazo de espada amputado','Brazo de escudo amputado','Pierna amputada','Pierna amputada']
  report(broken?disabled[i]:covered?'El escudo amortiguó el golpe':'Acierto · '+targets[i])
- if(!m.hp[0]||!m.hp[1]){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
+ if(!m.hp[0]||!m.hp[1]||(!m.hp[4]&&!m.hp[5])){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
 }
 function startReply(m,t){
  m.type=m.hp[2]?(m.turn===1?0:Math.floor(Math.random()*4)):0
@@ -388,9 +410,10 @@ for(let b of $('keys').children){
 }
 function resolve(m,t){
  const safe=!m.mask.includes(m.pos)&&m.end-m.step>=160
- m.bonus=!safe&&m.action==='parry'
- const d=safe||m.bonus?0:m.action==='block'?5:25
- const result=safe?'dodge':m.bonus?'parry':d===5?'block':'hurt'
+ const parried=!safe&&m.action==='parry'
+ if(parried)m.power=Math.min(times.charge,m.power+1)
+ const d=safe||parried?0:m.action==='block'?5:25
+ const result=safe?'dodge':parried?'parry':d===5?'block':'hurt'
  const where=m.playerPoint||[laneX[m.pos],.72]
  fx.burst(result,where,t,m.from>m.pos?-1:1)
  sounds.play(safe?'miss':result,(m.pos-1)*.45)
@@ -399,7 +422,7 @@ function resolve(m,t){
  m.until=t+320;m.action='';m.finish=t
  $('clock').firstElementChild.style.width=0
  if(!m.life)hud('Derrota · R para repetir')
- else if(m.bonus)hud('Parry · Golpe seguro y doble')
+ else if(parried)hud(m.power===times.charge?'Parry · Potencia lista':'Parry · Potencia '+m.power+'/'+times.charge)
  else hud((safe?'Esquiva':d===5?'Bloqueo':'Recibiste el golpe')+' · Tu turno')
 }
 function advance(m,t){
@@ -457,17 +480,18 @@ function heroPose(m,t){
 function foePose(m,t){
  const rest=custom?.pose||basePose
  const frame=m.phase===defend?clamp((t-m.start)/m.duration,0,1)*.77:m.until>t?.77+.23*(1-(m.until-t)/320):0
- const p=frame?motion(rest,m.type,frame):full(rest)
+ let p=frame?motion(rest,m.hp[2]?m.type:4,frame):full(rest)
  const k=m.target
  if(m.phase===swing&&m.miss){
   const shift=Math.sin(Math.PI*clamp((t-m.swingStart-35)/410,0,1))
-  if(k===0){p.rib[2]-=18*shift;p.head[2]-=12*shift;p.head[0]+=12*shift}
-  if(k===1){p.rib[1]+=36*shift;p.rib[0]-=18*shift}
-  if(k===2||k===3){
+  if(m.coveredMiss)p=mix(p,full(templates.Bloqueo),shift*.9)
+  else if(k===0){p.rib[2]-=18*shift;p.head[2]-=12*shift;p.head[0]+=12*shift}
+  else if(k===1){p.rib[1]+=36*shift;p.rib[0]-=18*shift}
+  else if(k===2||k===3){
    const side=k===2?'r':'l'
    p[side+'a'][0]+=39*shift;p[side+'e'][0]-=31*shift;p.rib[1]+=(k===2?-1:1)*22*shift
   }
-  if(k>=4){
+  else if(k>=4){
    const side=k===4?'r':'l'
    p[side+'t'][0]-=29*shift;p[side+'k'][0]+=55*shift;p.rib[2]+=(k===4?-1:1)*9*shift
   }
@@ -497,13 +521,13 @@ function paintDuel(t){
  const p=heroPose(m,t)
  p.base[2]+=(m.from-m.pos)*Math.sin(step*Math.PI)*12
  hero.pose(p,baseShape,0)
- hero.display({...baseShape,lines:false,weapon:$('weapon').selectedIndex},null)
+ hero.display({...baseShape,lines:false,weapon:$('weapon').selectedIndex,charged:m.power>=times.charge||(m.phase===swing&&m.charged)},null)
  camera(185+(loc-.5)*65,10,52,39*narrow,loc,.90-.143*narrow)
  engine.render(scene,cam)
  m.playerPoint=m.action==='block'?anchor(hero.nodes.lw,[0,-.1,0]):m.action==='parry'?anchor(hero.nodes.rw,[0,-.1,.26]):anchor(hero.nodes.rib,[0,.32,0])
  engine.clearDepth()
  hero.root.visible=false;foe.root.visible=true
- foe.pose(foePose(m,t),custom||baseShape,0)
+ foe.pose(foePose(m,t),custom||baseShape,0,m.hp)
  $('baseShadow').style.top=(52+1.2*narrow)+'%'
  const selected=m.phase?null:hover
  foe.display({...baseShape,plate:state.plate,lines:state.lines},selected,m.hp)
@@ -513,13 +537,34 @@ function paintDuel(t){
  }
  camera(40+(loc-.5)*27,5,46,62*narrow,.5,.52-.23*narrow)
  engine.render(scene,cam)
- if(m.phase===swing&&!m.contacted)m.strikePoint=strikePoint(m.target)
+ if(m.phase===swing&&!m.contacted){m.strikePoint=strikePoint(m.target);m.guardPoint=strikePoint(3)}
  if(m.hover!==selected){
   ;[...$('targets').children].forEach((b,i)=>b.classList.toggle('hot',i===selected&&!b.disabled))
   m.hover=selected
  }
  fx.draw(t)
 }
+
+function config(){
+ return {schema:'SOD-combat-0.4',odds:[...odds],times:{...times},options:Object.fromEntries(['hints','motion','particles','showOdds'].map(k=>[k,$(k).checked])),weapon:$('weapon').selectedIndex,sound:sounds.settings(),editor:JSON.parse(JSON.stringify(state)),guard:custom}
+}
+function applyConfig(c){
+ if(!c||c.schema!=='SOD-combat-0.4'||!validTimes(c.times)||!Array.isArray(c.odds)||c.odds.length!==7||!c.odds.every(x=>Number.isInteger(x)&&x>=0&&x<=100)||![0,1,2].includes(c.weapon)||!c.options||!['hints','motion','particles','showOdds'].every(k=>typeof c.options[k]==='boolean')||!c.sound||typeof c.sound.muted!=='boolean'||!Number.isFinite(c.sound.level)||c.sound.level<0||c.sound.level>100)throw Error('Configuración inválida')
+ const editor=validate(c.editor),guard=c.guard===null?null:validate(c.guard)
+ freeze();state=editor
+ Object.assign(times,c.times)
+ for(const k of ['hints','motion','particles','showOdds'])$(k).checked=c.options[k]
+ $('weapon').selectedIndex=c.weapon;sounds.configure(c.sound)
+ setOdds(c.odds);setGuard(guard);storeOptions();remember();sync()
+}
+$('configSave').onclick=()=>download(URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'})),'SOD-config-0.4.json')
+$('configLoad').onclick=()=>$('configInput').click()
+$('configInput').onchange=async e=>{
+ try{applyConfig(JSON.parse(await e.target.files[0].text()));say('Configuración importada · Duelo reiniciado')}
+ catch{say('El archivo no es una configuración válida de la versión 0.4.')}
+ e.target.value=''
+}
+
 function pauseFight(){
  if(!match||match.paused||![swing,defend].includes(match.phase))return
  match.paused=performance.now()

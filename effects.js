@@ -102,7 +102,7 @@ function soundSystem(){
   unlock();play('parry')
  }
  update()
- return {play,unlock,toggle}
+ return {play,unlock,toggle,settings:()=>({level,muted}),configure:s=>{level=s.level;muted=s.muted;update()}}
 }
 
 function visualSystem(layer){
