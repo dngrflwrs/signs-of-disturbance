@@ -113,6 +113,14 @@ function rig(hero=false){
   oval(hand,0,-.01,0,.039,.04,.039,'joint')
   oval(hand,0,-.078,0,.049,.071,.052)
   oval(hand,-s*.031,-.068,.028,.026,.036,.03)
+  if(!hero){
+   const knife=equipment[k+'Knife']=group(hand,0,-.075,0)
+   block(knife,0,0,-.02,.032,.032,.197,'wood')
+   block(knife,0,0,.08,.141,.032,.03,'band')
+   const edge=mesh(knife,rings([[0,.035,.012],[.208,.031,.008],[.356,.001,.001]],4),0,0,.094,'light')
+   edge.rotation.x=Math.PI/2
+   oval(knife,0,0,-.12,.028,.028,.028,'metal')
+  }
   if(s<0){
    let sword=group(hand,0,-.075,0);equipment.push(sword)
    block(sword,0,0,-.02,.032,.032,.224,'wood')
@@ -141,6 +149,44 @@ function rig(hero=false){
   oval(foot,0,0,0,.047,.051,.05,'joint')
   mesh(foot,rings([[-.08,.066,.138,.063],[-.045,.069,.138,.063],[.003,.052,.083,.019],[.018,.041,.057,0]],12))
  }
+ if(!hero){
+  owner='rw';part=2
+  const axe=equipment.axe=group(root)
+  mesh(axe,new T.CylinderGeometry(.024,.021,20/16,10),0,.23,0,'wood')
+  for(const y of [-.37,-.18,.49,.62,.83])mesh(axe,new T.CylinderGeometry(.027,.027,.035,10),0,y,0,'band')
+  block(axe,0,.73,0,.122,.156,.092,'metal')
+  // Pares de puntos de la raíz y del filo, desde la punta superior al talón.
+  const rows=[[.05,.79,.286,.9],[.052,.756,.317,.773],[.054,.716,.31,.64],[.068,.667,.261,.53],[.159,.61,.196,.478]]
+  function bevel(first,last,depth,type){
+   const pts=[],idx=[]
+   for(const [ax,ay,bx,by] of rows){
+    for(const z of [-depth,depth])for(const t of [first,last])pts.push(ax+(bx-ax)*t,ay+(by-ay)*t,z)
+    const i=pts.length/3-4
+    if(i)for(const [u,v] of [[0,1],[1,3],[3,2],[2,0]])idx.push(i-4+u,i-4+v,i+u,i+u,i-4+v,i+v)
+   }
+   const end=pts.length/3-4
+   idx.push(0,2,1,1,2,3,end,end+1,end+2,end+1,end+3,end+2)
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+   geo.setIndex(idx);geo.computeVertexNormals()
+   mesh(axe,geo,0,0,0,type,.002)
+  }
+  bevel(0,.8,.028,'metal')
+  bevel(.8,1,.017,'light')
+  block(axe,-.073,.742,0,.098,.078,.062,'metal')
+ }
+ function gripAxe(){
+  const hand=s=>root.worldToLocal(nodes[s+'w'].localToWorld(new V(0,-.075,0)))
+  const a=hand('l'),b=hand('r'),axis=b.clone().sub(a)
+  if(axis.lengthSq()<.00001)axis.set(0,1,0)
+  axis.normalize()
+  const side=new V().crossVectors(axis,new V(0,0,1))
+  if(side.lengthSq()<.001)side.crossVectors(axis,new V(0,1,0))
+  side.normalize().negate()
+  const normal=new V().crossVectors(side,axis)
+  equipment.axe.position.lerpVectors(a,b,.5)
+  equipment.axe.quaternion.setFromRotationMatrix(equipment.axe.matrix.makeBasis(side,axis,normal))
+ }
  function pose(p,shape,yaw,damage){
   root.rotation.y=yaw*rad
   for(let k in nodes){let [x,y,z]=p[k];nodes[k].rotation.set(x*rad,y*rad,z*rad,'YXZ')}
@@ -163,8 +209,17 @@ function rig(hero=false){
  function display(opt,select,damage){
   // Ocultar el árbol entero retira también el arma, las guías y el contorno.
   for(const [joint,index] of [['head',0],['ra',2],['la',3],['rt',4],['lt',5]])nodes[joint].visible=!damage||damage[index]>0
-  equipment[0].visible=opt.armed&&(!damage||damage[2]>0)
-  equipment[1].visible=opt.shield&&(!damage||damage[3]>0)
+  const kit=opt.enemy||'centinela'
+  const right=!damage||damage[2]>0,left=!damage||damage[3]>0
+  equipment[0].visible=kit==='centinela'&&opt.armed&&right
+  equipment[1].visible=kit==='centinela'&&opt.shield&&left
+  if(!hero){
+   equipment.rKnife.visible=kit==='duelista'&&opt.armed&&right
+   equipment.lKnife.visible=kit==='duelista'&&opt.shield&&left
+   equipment.axe.visible=kit==='verdugo'&&opt.armed&&right&&left
+   if(equipment.axe.visible)gripAxe()
+  }
+  const tint=kit==='verdugo'?0xc69677:kit==='duelista'?0xb3afc3:color.clay
   equipment.mace.visible=opt.weapon===1;equipment.blade.visible=opt.weapon!==1
   equipment.blade.scale.x=opt.weapon===2?.38:1
   axes.forEach(l=>l.visible=opt.lines&&opt.style!==2)
@@ -173,7 +228,7 @@ function rig(hero=false){
    const {owner,part,type}=m.userData
    m.material=opt.style===1?flat:opt.style===2?solid:m.original
    m.children[0].visible=opt.style!==2
-   m.original.color.set(damage&&!damage[part]?0x9e5649:color[type])
+   m.original.color.set(damage&&!damage[part]?0x9e5649:type==='clay'?tint:color[type])
    m.original.emissive.set(select===owner||select===part?0x6d300e:0)
    if(opt.charged&&(m===equipment.blade||m.parent===equipment.mace||m.parent===equipment[0])){
     m.original.color.setHex(0xe7c98e)
@@ -181,5 +236,48 @@ function rig(hero=false){
    }
   })
  }
- return {root,nodes,pose,display,pieces}
+ return {root,nodes,pose,display,pieces,equipment}
+}
+
+// Poses de referencia para el hacha a dos manos.
+const axeGrips={
+ guard:{"ra":[-13,21,-32],"re":[-101,0,0],"rw":[0,0,0],"la":[-5,-44,20],"le":[-61,0,0],"lw":[0,0,0]},
+ high:{"ra":[-50,26,-61],"re":[-96,0,0],"rw":[0,0,0],"la":[-47,-54,50],"le":[-71,0,0],"lw":[0,0,0]},
+ low:{"ra":[-21,40,-28],"re":[-39,0,0],"rw":[0,0,0],"la":[0,-35,23],"le":[-82,0,0],"lw":[0,0,0]},
+ left:{"ra":[-5,-12,-35],"re":[-106,0,0],"rw":[0,0,0],"la":[-37,-56,27],"le":[-50,0,0],"lw":[0,0,0]},
+ right:{"ra":[-39,52,-35],"re":[-52,0,0],"rw":[0,0,0],"la":[-5,-2,34],"le":[-96,0,0],"lw":[0,0,0]},
+ block:{"ra":[-24,21,-37],"re":[-100,0,0],"rw":[0,0,0],"la":[-20,-30,32],"le":[-100,0,0],"lw":[0,0,0]},
+}
+function guardPose(id){
+ if(id==='verdugo')return full({...stance,...axeGrips.guard,rib:[8,11,0],head:[-2,14,0],rt:[-19,0,-18],lt:[-27,10,21]})
+ if(id==='duelista')return full({...stance,hip:[-2,-19,3],rib:[16,13,3],head:[-3,40,-6],
+  ra:[-26,8,-43],re:[-52,1,5],rw:[24,-36,0],la:[-23,6,49],le:[-79,-14,5],lw:[10,82,0],
+  rt:[-16,0,-23],rk:[32,0,0],lt:[-46,18,19],lk:[59,0,0]})
+ return full(stance)
+}
+function attackMotion(id,start,clip,t){
+ if(id==='centinela')return motion(start,clip,t)
+ let ready,impact
+ if(id==='verdugo'){
+  const grip=(key,rib)=>full({...start,...axeGrips[key],rib})
+  const left=grip('left',[3,-22,8]),right=grip('right',[13,39,-6])
+  ready=[grip('high',[-5,8,6]),right,left,grip('left',[-5,-34,3]),start][clip]
+  impact=[grip('low',[26,18,0]),left,right,grip('right',[18,49,-5]),grip('block',[10,18,3])][clip]
+ }else{
+  const blade=(side,arm,elbow,wrist,rib)=>full({...start,[side+'a']:arm,[side+'e']:elbow,[side+'w']:wrist,rib})
+  const r=blade('r',[-17,-17,-66],[-45,0,0],[12,-22,0],[11,-22,-5])
+  const l=blade('l',[-19,8,63],[-43,0,0],[17,14,0],[9,42,7])
+  ready=[r,r,l,l,start][clip]
+  impact=[
+   blade('r',[-91,19,-11],[-12,0,0],[87,14,0],[26,30,5]),
+   blade('r',[-82,50,-4],[-24,0,0],[29,19,0],[20,42,5]),
+   blade('l',[-82,-46,4],[-24,0,0],[29,-19,0],[20,-16,-5]),
+   blade('l',[-91,-19,11],[-12,0,0],[87,-14,0],[26,-5,-5]),
+   full({...start,ra:[-55,15,-13],la:[-55,-15,13],re:[-66,18,0],le:[-66,-18,0]})
+  ][clip]
+ }
+ const ease=v=>v*v*(3-2*v)
+ if(t<.52)return mix(start,ready,ease(t/.52))
+ if(t<.77)return mix(ready,impact,ease((t-.52)/.25))
+ return mix(impact,start,ease((t-.77)/.23))
 }

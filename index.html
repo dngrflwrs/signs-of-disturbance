@@ -1,17 +1,22 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signs of Disturbance · Estudio de combate</title>
-<link rel="stylesheet" href="studio.css?v=04">
+<link rel="stylesheet" href="studio.css?v=05">
 </head><body>
 <header>
 <div class="logo"><svg width="37" height="40" viewBox="0 0 37 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2 3 29l15 9 16-9ZM18 2v36M8 20l21 12M29 20 8 32"/></svg>
-<div>Signs of Disturbance<small>Estudio de combate · 0.4.1</small></div></div>
+<div>Signs of Disturbance<small>Estudio de combate · 0.5</small></div></div>
 <nav><button id="edit" class="on">Maniquí</button><button id="fight">Duelo</button></nav>
 <div class="play soundbox"><button id="mute" title="Activar o silenciar (M)" aria-label="Sonido" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h3l5-4v14l-5-4H2Z"/><path id="waves" d="M13 7q3 3 0 6M16 4q5 6 0 12"/></svg><span>Sonido</span></button><input type="range" id="volume" aria-label="Volumen de efectos" min="0" max="100" step="1" value="55"></div>
 <button id="export" class="solid"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg> Exportar PNG</button>
 </header>
 <main>
 <div id="left">
+<div class="play" id="opponents" role="group" aria-label="Elegir rival y reiniciar el duelo">
+<button data-rival="centinela"><svg viewBox="0 0 32 32"><path d="M16 3 27 7V15Q26 24 16 29 6 24 5 15V7Z"/><path d="M16 4V28M5 12H27"/></svg><span>Centinela<small></small></span></button>
+<button data-rival="verdugo"><svg viewBox="0 0 32 32"><path d="M5 27 23 4 26 6 8 29Z"/><path d="M17 11 12 8 14 5 20 7M23 10Q26 12 30 11 30 21 21 24 22 16 19 15Z"/></svg><span>Verdugo<small></small></span></button>
+<button data-rival="duelista"><svg viewBox="0 0 32 32"><path d="M10 5 6 2 5 8 21 24 25 20ZM18 26 27 17M22 23 28 29M16 11 22 5 27 3 26 9 20 15M12 16 7 21 11 25 16 20M5 18 14 27M9 23 3 29"/></svg><span>Duelista<small></small></span></button>
+</div>
 <section id="stage">
 <div id="lanes" class="play"><i></i><i></i><i></i></div>
 <canvas id="view"></canvas>
@@ -34,6 +39,7 @@
 <div class="edit">
 <section>
 <div class="flex"><h2>Poses</h2><button class="text" id="restore">Restablecer</button></div>
+<select id="model" aria-label="Maniquí de referencia"><option value="centinela">Centinela · Espada y escudo</option><option value="verdugo">Verdugo · Hacha</option><option value="duelista">Duelista · Dos dagas</option></select>
 <div id="poses" class="buttons"></div>
 </section>
 <section>
@@ -47,7 +53,7 @@
 </details>
 <details><summary>Proporciones</summary><div id="shape"></div></details>
 <details open><summary>Equipo y dibujo</summary>
-<div class="flex checks"><label><input id="armed" type="checkbox" checked> Arma</label><label><input id="shield" type="checkbox" checked> Escudo</label><label><input id="plate" type="checkbox"> Coraza</label></div>
+<div class="flex checks"><label><input id="armed" type="checkbox" checked> <span id="mainHand">Arma</span></label><label><input id="shield" type="checkbox" checked> <span id="offHand">Escudo</span></label><label><input id="plate" type="checkbox"> Coraza</label></div>
 <label class="line">Vista <select id="style"><option>Volumen</option><option>Contorno</option><option>Silueta</option></select></label>
 <label class="line">PNG <select id="alpha"><option>Transparente</option><option>Con fondo</option></select></label>
 </details>
@@ -57,27 +63,29 @@
 </section>
 </div>
 <div class="play">
-<section><div class="flex"><h2>Centinela</h2><button id="reset">R · Reiniciar</button></div>
-<select id="weapon" aria-label="Arma"><option>Espada · corte</option><option>Maza · impacto</option><option>Estoque · perforación</option></select>
-<p>Ataca una zona del cuerpo o elígela aquí. La cabeza es letal si aciertas. Quitar extremidades abre zonas protegidas.</p><div id="targets"></div></section>
-<section class="help"><h2>Defensa</h2>
-<p>Usa A y D para salir de las cruces. Bloquea con Espacio o pulsa F en el tramo verde para desviar. Los parries llenan la potencia. El siguiente acierto hace daño doble.</p>
-<p>Un fallo consume el turno, pero conserva la carga. Las amputaciones son permanentes. Perder piernas expone la cabeza; perder brazos expone el torso. El duelo continúa tras perder ambas piernas.</p></section>
+<section><div class="flex"><h2 id="enemyName">Centinela</h2><button id="reset">R · Reiniciar</button></div>
+<div id="gear"></div><p id="tip"></p>
+<label for="weapon" class="sectionTitle">Tu arma</label>
+<select id="weapon" aria-label="Tu arma"><option>Espada · corte</option><option>Maza · impacto</option><option>Estoque · perforación</option></select>
+<h2 class="sectionTitle">Atacar zona</h2><div id="targets"></div></section>
+<details class="help"><summary>Cómo combatir</summary><p>Elige una zona aquí o pulsa sobre el rival. Un acierto en la cabeza es letal. También puedes vencer dañando el torso.</p>
+<p>Usa A y D para salir de las cruces. Bloquea con Espacio o pulsa F en el tramo verde para desviar. Con la potencia llena, el siguiente acierto hace daño doble.</p>
+<p>Un fallo consume el turno, pero conserva la carga. Las amputaciones son permanentes. Perder piernas expone la cabeza; perder brazos expone el torso. El duelo continúa tras perder ambas piernas.</p></details>
 <details id="oddsPanel"><summary>Probabilidad de fallo</summary>
-<p>Fallo base. Cada pierna perdida expone la cabeza; cada brazo perdido expone el torso. La carga no mejora la precisión.</p>
+<p>Fallo base del rival seleccionado. Perder piernas expone la cabeza y perder brazos expone el torso.</p>
 <div id="odds"></div><div class="flex defaults"><button id="noMiss">Sin fallos</button><button id="restoreOdds">Valores iniciales</button></div>
 </details>
-<details id="other"><summary>Ritmo y efectos</summary><div id="timing"></div>
+<details id="other"><summary>Ritmo y efectos</summary><div id="timing"></div><button id="resetTime">Restaurar ritmo</button>
 <label><input type="checkbox" id="showOdds"> Mostrar fallo efectivo por zona (pruebas)</label>
 <label><input type="checkbox" id="hints" checked> Marcar posiciones en peligro</label>
 <label><input type="checkbox" id="motion" checked> Animación en reposo</label>
 <label><input type="checkbox" id="particles" checked> Trazos, destellos y partículas</label>
 <button id="demoSound">Probar sonido de parry</button>
 </details>
-<section><h2>Configuración de pruebas</h2><div class="flex"><button id="configSave">Exportar JSON</button><button id="configLoad">Importar JSON</button></div><input type="file" id="configInput" accept=".json" hidden><p>Incluye los ajustes, el arma, las poses, el fondo y el sonido. Importar reinicia el duelo.</p></section><section><button id="defaultGuard">Restaurar guardia original</button><p id="customNote"></p></section><section id="battlePaper"></section>
+<section><h2>Configuración de pruebas</h2><div class="flex"><button id="configSave">Exportar JSON</button><button id="configLoad">Importar JSON</button></div><input type="file" id="configInput" accept=".json" hidden><p>Guarda los tres rivales, sus ajustes, el arma, el editor y el sonido. Importar reinicia el duelo.</p></section><section><button id="defaultGuard">Restaurar guardia original</button><p id="customNote"></p></section><section id="battlePaper"></section>
 </div>
 </aside>
 </main><div id="toast" hidden></div>
 <script>window.addEventListener('error',e=>{if(e.message&&/WebGL|T is not defined/.test(e.message)){const t=document.getElementById('toast');t.hidden=false;t.textContent='No se pudo iniciar el visor 3D. Abre el archivo en un navegador con WebGL y aceleración gráfica.'}})</script>
-<script src="three.js"></script><script src="rig.js?v=04"></script><script src="effects.js?v=04"></script><script src="studio.js?v=041"></script>
+<script src="three.js"></script><script src="rig.js?v=05"></script><script src="effects.js?v=04"></script><script src="rivals.js?v=05"></script><script src="studio.js?v=05"></script>
 </body></html>

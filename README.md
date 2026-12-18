@@ -1,4 +1,4 @@
-# Signs of Disturbance · 0.4.1
+# Signs of Disturbance · 0.5
 
 [Duelo](https://dngrflwrs.github.io/signs-of-disturbance/) · [Maniquí](https://dngrflwrs.github.io/signs-of-disturbance/editor/)
 
@@ -6,33 +6,42 @@ Abre `index.html` en un navegador con WebGL. El juego se ejecuta sin conexión y
 
 ## Duelo
 
-Elige un arma y pulsa sobre el centinela o sobre una de las seis zonas de la lista. Un acierto limpio a la cabeza es letal. Vences al acertar a la cabeza o agotar la integridad del torso. Perder ambas piernas no termina el duelo. La postura y las palabras del panel indican las lesiones. La barra que aparece durante la defensa mide el tiempo hasta el golpe del rival.
+Elige un rival arriba del escenario. Cambiarlo reinicia el duelo. Elige tu arma, pulsa sobre el maniquí o selecciona una de las seis zonas en la lista. Ganas al acertar en la cabeza o al agotar la integridad del torso. El rival sigue atacando incluso si pierde las dos piernas.
 
-- **A / D** desplazan al protagonista una posición. Completa el paso antes del impacto para esquivar.
-- **Espacio** levanta la guardia y reduce el daño. Un golpe amplio cubre las tres posiciones.
-- **F** desvía el golpe si estás en peligro y presionas durante el tramo verde. Cada parry suma una unidad de potencia. Con tres unidades el arma se ilumina y el siguiente acierto hace daño doble. Fallar conserva la carga; la potencia no modifica la precisión. Si te adelantas, quedas expuesto.
-- **M** activa o silencia los efectos. El audio comienza al interactuar con el juego. El control superior ajusta el volumen.
-- **Esc** pausa y reanuda un intercambio. Cambiar de pestaña también lo pausa. **R** reinicia el duelo.
+| Rival | Preparación | Ataques y defensa |
+| --- | ---: | --- |
+| Centinela | 1.5 s | Empieza con una estocada. El escudo amortigua los impactos en el torso. Sin el brazo de espada solo puede empujar. |
+| Verdugo | 1.9 s | Alterna hachazo vertical, siega lateral y barrido total. Su bloqueo con el mango se ve al fallar un golpe a una zona vital. Si pierde cualquier brazo, suelta el hacha y empuja. |
+| Duelista | 1 s por corte | Alterna izquierda y derecha. Cada tercer turno hace dos cortes consecutivos en sentidos opuestos. Con una sola daga ataca tu posición una vez. Sin dagas empuja. |
 
-Tu ataque tarda medio segundo. Después, el centinela común tarda 1.5 s en responder y los últimos 225 ms permiten desviar. Si pierde la espada, solo empuja y tarda otros 250 ms.
+- **A / D** desplazan al protagonista una posición. El paso tarda 160 ms. Sal de las zonas marcadas antes del impacto.
+- **Espacio** bloquea un golpe. El hacha hace daño considerable incluso al bloquear. Un barrido total cubre las tres posiciones.
+- **F** desvía un ataque durante el tramo verde si tu posición está en peligro. Por defecto la ventana dura 225 ms. Si te adelantas, quedas expuesto. Con tres desvíos el arma se ilumina y el siguiente acierto hace daño doble. Fallar conserva la potencia.
+- **M** activa o silencia los efectos. **Esc** pausa y reanuda un intercambio. Cambiar de pestaña también lo pausa. **R** reinicia el duelo.
 
-## Probabilidad de fallo
+Cada corte del ataque doble requiere una defensa propia. Las indicaciones 1/2 y 2/2 identifican el corte actual. Puedes combinar esquiva, bloqueo y parry. El turno avanza después del último golpe. El medio segundo de tu ataque queda fuera del tiempo de defensa. Los empujones tardan 250 ms adicionales.
 
-| Zona del rival | Fallo inicial |
-| --- | ---: |
-| Cabeza | 95 % |
-| Brazo de escudo | 35 % |
-| Torso cubierto | 78 % |
-| Pierna derecha | 20 % |
-| Pierna izquierda | 20 % |
-| Brazo de espada | 15 % |
-| Torso sin escudo | 38 % |
+## Probabilidades iniciales de fallo
 
-El fallo de cabeza baja 22 puntos porcentuales por pierna amputada: con los valores iniciales, el acierto pasa del 5 % al 27 % y al 49 %. La pérdida de piernas no cambia la precisión de los demás blancos ni el tiempo de reacción. El fallo del torso baja 16 puntos si falta el brazo armado y pasa a su valor base desprotegido (38 %) si falta el brazo del escudo. Perder brazos no modifica la precisión de cabeza ni de las extremidades. Las probabilidades tienen un mínimo de cero. El daño parcial no deshabilita extremidades. Cuando una extremidad llega a cero, desaparece del maniquí, deja de ser un blanco y pierde su equipo. Los intentos fallidos a zonas vitales con escudo presente reutilizan la pose de bloqueo; otros fallos representan esquivas. El escudo amortigua los impactos de torso que sí conectan.
+| Blanco | Centinela | Verdugo | Duelista |
+| --- | ---: | ---: | ---: |
+| Cabeza | 95 % | 95 % | 97 % |
+| Torso | 78 % | 52 % | 70 % |
+| Brazo derecho | 15 % | 18 % | 28 % |
+| Brazo izquierdo | 35 % | 18 % | 28 % |
+| Cada pierna | 20 % | 16 % | 30 % |
 
-En **Probabilidad de fallo** puedes editar los valores base. En **Ritmo y efectos** puedes ajustar los tiempos, la cantidad de parries necesarios para cargar (2–6), mostrar el fallo efectivo y desactivar las marcas de peligro, el reposo y los efectos visuales. **Configuración de pruebas** permite exportar un JSON con los ajustes editables, el arma elegida, el estado del editor, la guardia personalizada y el sonido; importarlo reinicia el duelo. Se guardan los ajustes de la 0.4 en claves locales independientes de la 0.3. Los archivos de poses previos siguen siendo compatibles.
+Cada pierna amputada reduce el fallo de cabeza en 22 puntos porcentuales. Cada brazo amputado reduce el fallo de torso en 16 puntos, salvo el brazo del escudo del Centinela. Sin el escudo, el fallo base del torso pasa a 38 % y se elimina la amortiguación del daño. El daño parcial conserva la función de la extremidad hasta su amputación.
+
+## Pruebas y ajustes
+
+En **Probabilidad de fallo** y **Ritmo y efectos** puedes ajustar las probabilidades, los tiempos y los parries necesarios para cargar por separado para cada rival. También puedes mostrar el fallo efectivo de cada zona. Las ayudas, la animación en reposo, los efectos visuales y el audio son comunes.
+
+**Configuración de pruebas** exporta los ajustes y guardias de los tres rivales, la selección actual, el estado del editor y el sonido. Importar el JSON reinicia el duelo. Las configuraciones de la versión 0.4 se aplican al Centinela y conservan los ajustes de los demás. El navegador guarda las preferencias localmente cuando el almacenamiento está disponible.
 
 ## Componer y dibujar
+
+El selector de maniquí permite elegir los tres rivales y sus armas. Los botones de pose del Verdugo y el Duelista reutilizan fotogramas de sus ataques. Para el hacha, coloca las manos sobre el mismo mango con la derecha más cerca del filo. En poses extremas las manos pueden superar la longitud del mango.
 
 - Arrastra para girar la cámara. Usa la rueda para acercarte y Mayús + arrastre para mover el encuadre. El botón de casa restablece la cámara.
 - Las poses Guardia, Alzada, Estocada y Bloqueo usan exactamente los ángulos de los cuatro archivos de Santiago. La cámara inicial del editor también conserva su encuadre. Elige un maniquí base. Haz clic sobre una pieza o elige una articulación en la lista. Las rotaciones son locales. El esqueleto admite poses exageradas y no impone límites anatómicos ni evita intersecciones. Comprueba también el perfil.
@@ -41,10 +50,11 @@ En **Probabilidad de fallo** puedes editar los valores base. En **Ritmo y efecto
 - Exportar secuencia genera 4 columnas × 2 filas en orden de lectura. Cada cuadro tiene 960 px de lado largo. Son ocho instantes de referencia, no intervalos uniformes. Para repetir un encuadre conserva el tamaño de la ventana.
 - Guarda poses en JSON para intercambiarlas. La copia del navegador es de conveniencia y puede perderse al borrar los datos locales.
 
-**Usar como guardia del rival** reinicia el duelo y aplica la postura y las proporciones. Para cambiar la orientación del cuerpo usa la articulación Cuerpo entero. La cámara y el equipo del rival se conservan. El daño se resuelve por zona, sin simular colisiones de armas. La visualización oculta las extremidades completas, sin física de miembros desprendidos. Las poses y los efectos se mantienen reutilizables para sprites 2D. La respiración del protagonista y las partículas del duelo se excluyen de las exportaciones.
+**Usar guardia** abre el duelo con el rival del editor y guarda su postura y proporciones para ese rival. Para cambiar la orientación del cuerpo usa la articulación Cuerpo entero. La cámara y el equipo del rival se conservan. El daño se resuelve por zona, sin simular colisiones de armas. La visualización oculta las extremidades completas, sin física de miembros desprendidos. Las poses y los efectos se mantienen reutilizables para sprites 2D. La respiración del protagonista y las partículas del duelo se excluyen de las exportaciones.
 
 ## Proyecto
 
+- `rivals.js` define perfiles, probabilidades, secuencias de ataque y resolución de la defensa. Puedes verificar sus reglas con `node tests/rivals.mjs`.
 - `rig.js` contiene la geometría, las articulaciones, las poses y las animaciones.
 - `studio.js` controla el editor, la exportación y el combate.
 - `effects.js` crea los sonidos con Web Audio y dibuja los efectos sobre un lienzo independiente.

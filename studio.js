@@ -21,12 +21,14 @@ gradient.addColorStop(0,'#221c17a0');gradient.addColorStop(1,'#221c1700')
 ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
 const shadow=new T.Mesh(new T.PlaneGeometry(1.55,.85),new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),transparent:true,opacity:.46,depthWrite:false}))
 shadow.rotation.x=-Math.PI/2;shadow.position.y=.003;scene.add(shadow)
-const defaults=()=>({pose:full(stance),name:'Guardia',yaw:-39,tilt:6,focal:48,zoom:94.17645335842491,pan:0,lift:0,chest:1,arm:1,leg:1,skull:1,grid:true,lines:true,plate:false,armed:true,shield:true,style:0,paper:'#dedbd2'})
+const defaults=()=>({pose:full(stance),name:'Guardia',enemy:'centinela',yaw:-39,tilt:6,focal:48,zoom:94.17645335842491,pan:0,lift:0,chest:1,arm:1,leg:1,skull:1,grid:true,lines:true,plate:false,armed:true,shield:true,style:0,paper:'#dedbd2'})
 let state=defaults(),w=1,h=1,battle=false,chosen='rib',marked=false,playing=false,tick=0,then=0,source=null,undo=[],redo=[],match=null
 const modelKeys=['grid','lines','plate','armed','shield']
 function validate(obj){
  const d=defaults()
  if(!obj||!obj.pose||!/^#[0-9a-f]{6}$/i.test(obj.paper))throw Error()
+ if(obj.enemy===undefined)obj.enemy='centinela'
+ if(!rivalIDs.includes(obj.enemy))throw Error()
  for(let k of Object.keys(d)){
   if(typeof obj[k]!==typeof d[k])throw Error()
   if(typeof d[k]==='number'&&(!Number.isFinite(obj[k])||Math.abs(obj[k])>360))throw Error()
@@ -36,8 +38,8 @@ function validate(obj){
  for(let k in joints)if(!Array.isArray(obj.pose[k])||obj.pose[k].length!==3||!obj.pose[k].every(n=>Number.isFinite(n)&&Math.abs(n)<=180))throw Error()
  return obj
 }
-try{if(localStorage.sodEditor04)state=validate(JSON.parse(localStorage.sodEditor04))}catch{}
-function remember(){try{localStorage.sodEditor04=JSON.stringify(state)}catch{}}
+try{state=validate(JSON.parse(localStorage.sodEditor05||localStorage.sodEditor04))}catch{}
+function remember(){try{localStorage.sodEditor05=JSON.stringify(state)}catch{}}
 function checkpoint(){undo.push(JSON.stringify(state));if(undo.length>80)undo.shift();redo=[];historyButtons()}
 function historyButtons(){$('back').disabled=!undo.length;$('forward').disabled=!redo.length}
 function restore(from,to){if(!from.length)return;freeze();to.push(JSON.stringify(state));state=JSON.parse(from.pop());sync();remember()}
@@ -46,7 +48,7 @@ $('forward').onclick=()=>restore(redo,undo)
 const baseCam=['yaw','tilt','zoom','pan','lift','focal']
 function change(fn){freeze();checkpoint();fn();sync();remember()}
 $('home').onclick=()=>change(()=>baseCam.forEach(k=>state[k]=defaults()[k]))
-$('restore').onclick=()=>change(()=>{state.pose=full(templates[state.name]||stance);state.name=templates[state.name]?state.name:'Guardia';marked=false})
+$('restore').onclick=()=>change(()=>{state.pose=preset(state.name);if(!Object.hasOwn(referenceFrames[state.enemy]||templates,state.name))state.name='Guardia';marked=false})
 $('neutral').onclick=()=>change(()=>{state.pose[chosen]=[0,0,0];marked=true})
 function camera(yaw,tilt,focal,zoom,x=.5,y=.5){
  const a=tilt*rad,b=yaw*rad,dist=(focal/24)*2.40*100/zoom
@@ -103,7 +105,7 @@ function slider(parent,label,key,min,max,step,unit){
  input.oninput=()=>{
   const n=+input.value
   if(parent==='angles'){freeze();state.pose[chosen][key]=n;marked=true}
-  else if(parent==='timing'){times[key]=n;storeOptions();if(key==='charge'&&match){match.power=Math.min(match.power,n);powerHUD(match)}}
+  else if(parent==='timing'){times[key]=n;refreshTimes();storeOptions();if(key==='charge'&&match){match.power=Math.min(match.power,n);powerHUD(match)}}
   else state[key]=n
   refresh();caption();render();remember()
  }
@@ -111,13 +113,49 @@ function slider(parent,label,key,min,max,step,unit){
 for(let [i,name] of ['Flexión','Giro','Inclinación lateral'].entries())slider('angles',name,i,-180,180,1,'°')
 for(let [name,key,min,max,unit] of [['Giro','yaw',-180,180,'°'],['Elevación','tilt',-55,75,'°'],['Distancia focal','focal',18,110,' mm'],['Acercamiento','zoom',45,210,' %']])slider('lens',name,key,min,max,1,unit)
 for(let [key,name] of Object.entries({chest:'Ancho de hombros',skull:'Cabeza',arm:'Brazos',leg:'Piernas'}))slider('shape',name,key,.75,1.3,.01,' ×')
-for(let name in templates)button($('poses'),name,()=>change(()=>{state.name=name;state.pose=full(templates[name]);marked=false}))
+// Las referencias de los rivales usan los mismos instantes que el combate.
+const referenceFrames={
+ verdugo:{Guardia:null,Alzada:[0,.52],Hachazo:[0,.77],'Siega izq.':[1,.77],'Siega der.':[2,.77],Bloqueo:[4,.77]},
+ duelista:{Guardia:null,'Punta der.':[0,.77],'Punta izq.':[3,.77],'Corte izq.':[1,.77],'Corte der.':[2,.77],Bloqueo:[4,.77]}
+}
+function preset(name){
+ const id=state.enemy,rest=guardPose(id)
+ if(id==='centinela')return full(templates[name]||stance)
+ const frame=referenceFrames[id][name]
+ return Array.isArray(frame)?attackMotion(id,rest,...frame):rest
+}
+function updatePresets(){
+ const list=$('poses'),id=state.enemy
+ if(list.dataset.enemy===id)return
+ list.dataset.enemy=id
+ list.replaceChildren()
+ for(const name of Object.keys(referenceFrames[id]||templates)){
+  button(list,name,()=>change(()=>{state.name=name;state.pose=preset(name);marked=false}))
+ }
+}
+const clipNames={
+ centinela:['Estocada','Barrido izquierdo','Barrido derecho','Golpe alto','Bloqueo'],
+ verdugo:['Hachazo vertical','Siega izquierda','Siega derecha','Barrido total','Bloqueo'],
+ duelista:['Punta derecha','Corte izquierdo','Corte derecho','Punta izquierda','Bloqueo']
+}
+$('model').onchange=()=>change(()=>{
+ const enemy=$('model').value
+ Object.assign(state,{enemy,pose:guardPose(enemy),name:'Guardia',chest:1,arm:1,leg:1,skull:1,armed:true,shield:true},rivals[enemy].shape)
+ $('clip').selectedIndex=0;marked=false
+})
 for(let [name,angle] of [['Frente',0],['¾',-39],['Perfil',-90],['Espalda',180],['¾ atrás',142],['Otro lado',39]])button($('views'),name,()=>change(()=>{state.yaw=angle;state.pan=state.lift=0}))
 function caption(){
  $('caption').textContent=source?$('clip').value:state.name
  $('degrees').textContent=Math.round(state.yaw)+'° giro  /  '+Math.round(state.tilt)+'° elevación'
 }
 function sync(){
+ updatePresets()
+ $('model').value=state.enemy
+ $('mainHand').textContent=state.enemy==='verdugo'?'Hacha':state.enemy==='duelista'?'Daga der.':'Arma'
+ $('offHand').parentElement.style.display=state.enemy==='verdugo'?'none':''
+ $('offHand').textContent=state.enemy==='duelista'?'Daga izq.':'Escudo'
+ $('apply').textContent='Usar guardia · '+rivals[state.enemy].name
+ clipNames[state.enemy].forEach((n,i)=>$('clip').options[i].textContent=n)
  $('joint').value=chosen
  for(let k of modelKeys)$(k).checked=state[k]
  $('style').selectedIndex=state.style
@@ -128,7 +166,7 @@ function stop(){playing=false;$('run').textContent='▷'}
 function freeze(){stop();source=null;tick=0;$('time').value=0;$('percent').value='0 %'}
 function scrub(v){
  if(!source){checkpoint();source=full(state.pose)}
- tick=v;state.pose=motion(source,$('clip').selectedIndex,v)
+ tick=v;state.pose=attackMotion(state.enemy,source,$('clip').selectedIndex,v)
  $('time').value=v*1000;$('percent').value=Math.round(v*100)+' %'
  marked=false;caption();sliders.slice(0,3).forEach(f=>f());render()
 }
@@ -156,15 +194,15 @@ function exportPose(sheet){
   if($('alpha').selectedIndex===1){c.fillStyle=state.paper;c.fillRect(0,0,out.width,out.height)}
   const frames=sheet?[0,.18,.34,.52,.64,.71,.77,.88]:[0]
   frames.forEach((t,i)=>{
-   if(sheet)state.pose=motion(source||prev,$('clip').selectedIndex,t)
+   if(sheet)state.pose=attackMotion(state.enemy,source||prev,$('clip').selectedIndex,t)
    render(true)
    c.drawImage(canvas,i%4*width,Math.floor(i/4)*height)
   })
-  const filename=sheet?'secuencia-'+$('clip').value+'-'+width+'x'+height:(source?$('clip').value:state.name)
+  const filename=(state.enemy==='centinela'?'':rivals[state.enemy].name+'-')+(sheet?'secuencia-'+$('clip').value+'-'+width+'x'+height:(source?$('clip').value:state.name))
   out.toBlob(b=>{if(b)download(URL.createObjectURL(b),'SOD-'+filename+'.png');else say('Error al exportar')})
  }finally{state.pose=prev;resize()}
 }
-$('store').onclick=()=>{stop();download(URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),'SOD-'+state.name+'.json')}
+$('store').onclick=()=>{stop();download(URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),'SOD-'+(state.enemy==='centinela'?'':rivals[state.enemy].name+'-')+state.name+'.json')}
 $('load').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
  try{const data=validate(JSON.parse(await e.target.files[0].text()));change(()=>{state=data;marked=false})}
@@ -212,49 +250,111 @@ canvas.onwheel=e=>{if(!battle){e.preventDefault();state.zoom=clamp(state.zoom*Ma
 canvas.title='Mayús + arrastrar para mover el encuadre'
 // El maniquí y la demo comparten el esqueleto, pero el reposo y los efectos
 // del combate nunca se escriben en los fotogramas del editor.
-const times={attack:1500,parry:225,charge:3}
+const startTimes=id=>({attack:rivals[id].time,parry:225,charge:3})
+const basicSetup=id=>({odds:[...rivals[id].odds],times:startTimes(id),guard:null})
+const options=['motion','particles','hints','showOdds']
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+for(let id of ['motion','particles'])$(id).checked=!reduced
+function validTimes(t){
+ return t&&Number.isInteger(t.attack)&&t.attack>=750&&t.attack<=2300&&
+ Number.isInteger(t.parry)&&t.parry>=50&&t.parry<=450&&Number.isInteger(t.charge)&&t.charge>=2&&t.charge<=6
+}
+function checkedSetup(data,id){
+ const a=data.odds,t=data.times
+ if(!Array.isArray(a)||a.length!==rivals[id].odds.length||!a.every(x=>Number.isInteger(x)&&x>=0&&x<=100)||!validTimes(t))throw Error()
+ const guard=data.guard==null?null:validate(data.guard)
+ if(guard&&guard.enemy!==id)throw Error()
+ return {odds:a.slice(),times:{attack:t.attack,parry:t.parry,charge:t.charge},guard}
+}
+function setupsFrom(input){
+ return Object.fromEntries(rivalIDs.map(id=>[id,input?checkedSetup(input[id],id):basicSetup(id)]))
+}
+let setups=setupsFrom(),enemy='centinela'
+try{
+ const data=JSON.parse(localStorage.sodCombat05||'null')
+ const legacy=JSON.parse(localStorage.sodCombat04||'null')
+ if(data){
+  setups=setupsFrom(data.setups)
+  if(rivalIDs.includes(data.enemy))enemy=data.enemy
+ }else if(legacy||localStorage.sodFighter04){
+  setups.centinela=checkedSetup({...basicSetup('centinela'),...legacy,guard:JSON.parse(localStorage.sodFighter04||'null')},'centinela')
+ }
+ const flags=data?.options||legacy
+ for(const k of options)if(typeof flags?.[k]==='boolean')$(k).checked=flags[k]
+}catch{}
+function flags(){return Object.fromEntries(options.map(k=>[k,$(k).checked]))}
+function storeOptions(){
+ try{localStorage.sodCombat05=JSON.stringify({enemy,setups,options:flags()})}catch{}
+}
+let times=setups[enemy].times,odds=setups[enemy].odds
 slider('timing','Preparación','attack',750,2300,25,' ms')
 slider('timing','Parry','parry',50,450,25,' ms')
 slider('timing','Parries para cargar','charge',2,6,1,'')
-const targets=['Cabeza','Torso','Brazo · espada','Brazo · escudo','Pierna derecha','Pierna izquierda']
-const hp0=[48,75,36,34,32,32],laneX=[.23,.5,.77]
-const sounds=soundSystem(),fx=visualSystem($('sparks'))
-const baseOdds=[95,78,15,35,20,20,38]
-const oddsNames=['Cabeza','Torso cubierto','Brazo de espada','Brazo de escudo','Pierna derecha','Pierna izquierda','Torso sin escudo']
-let odds=[...baseOdds]
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
-for(let id of ['motion','particles'])$(id).checked=!reduced
-try{
- const data=JSON.parse(localStorage.sodCombat04)
- if(data.odds.length===7&&data.odds.every(x=>Number.isInteger(x)&&x>=0&&x<=100))odds=data.odds
- if(validTimes(data.times))Object.assign(times,data.times)
- for(let id of ['motion','particles','hints','showOdds'])if(typeof data[id]==='boolean')$(id).checked=data[id]
-}catch{}
-function storeOptions(){
- try{localStorage.sodCombat04=JSON.stringify({odds,times,motion:$('motion').checked,particles:$('particles').checked,hints:$('hints').checked,showOdds:$('showOdds').checked})}catch{}
+const laneX=[.23,.5,.77],sounds=soundSystem(),fx=visualSystem($('sparks'))
+const choose=0,defend=1,swing=2,over=3
+const baseShape=defaults()
+const heroRest=full({...stance,ra:[-14,12,-44],re:[-55,12,0],rw:[4,-50,0]})
+let hover=-1,dirty=true,targets=[],hp0,custom,restPose,rivalShape
+const opponentButtons=[...$('opponents').querySelectorAll('button')]
+function refreshTimes(){
+ for(const b of opponentButtons){
+  const id=b.dataset.rival
+  b.setAttribute('aria-pressed',String(id===enemy))
+  b.querySelector('small').textContent=setups[id].times.attack+' ms'
+ }
 }
-const oddsInputs=oddsNames.map((name,i)=>{
- const label=document.createElement('label')
- label.className='slider';label.textContent=name
- const out=document.createElement('output'),input=document.createElement('input')
- Object.assign(input,{type:'range',min:0,max:100,step:1,id:'chance'+i})
- label.append(out,input);$('odds').append(label)
- input.oninput=()=>{odds[i]=+input.value;out.value=odds[i]+' %';storeOptions();refreshReadouts()}
- return value=>{input.value=value;out.value=value+' %'}
-})
-function setOdds(values){odds=[...values];oddsInputs.forEach((f,i)=>f(odds[i]));storeOptions();refreshReadouts()}
-oddsInputs.forEach((f,i)=>f(odds[i]))
-$('noMiss').onclick=()=>setOdds(baseOdds.map(()=>0))
-$('restoreOdds').onclick=()=>setOdds(baseOdds)
-// Las aperturas dependen de pérdidas permanentes, nunca de un estado temporal.
-function missRate(m,i){
- const n=odds[i===1&&!m.hp[3]?6:i],h=m.hp
- const legs=Number(!h[4])+Number(!h[5])
- const reduction=i===0?legs*22:i===1?(!h[2]?16:0):0
- return clamp(n-reduction,0,100)
+function rebuildOdds(){
+ const names=[...targets]
+ if(enemy==='centinela'){names[1]='Torso cubierto';names.push('Torso sin escudo')}
+ $('odds').replaceChildren()
+ names.forEach((name,i)=>{
+  const label=document.createElement('label')
+  label.className='slider';label.textContent=name
+  const out=document.createElement('output'),input=document.createElement('input')
+  Object.assign(input,{type:'range',min:0,max:100,step:1,id:'chance'+i,value:odds[i]})
+  out.value=odds[i]+' %'
+  label.append(out,input);$('odds').append(label)
+  input.oninput=()=>{odds[i]=+input.value;out.value=odds[i]+' %';storeOptions();refreshReadouts()}
+ })
 }
+function setOdds(values){
+ setups[enemy].odds=odds=values.slice()
+ rebuildOdds();storeOptions();refreshReadouts()
+}
+$('noMiss').onclick=()=>setOdds(odds.map(()=>0))
+$('restoreOdds').onclick=()=>setOdds(rivals[enemy].odds)
+$('resetTime').onclick=()=>{
+ Object.assign(times,startTimes(enemy))
+ match.power=Math.min(match.power,times.charge)
+ sliders.forEach(f=>f());refreshTimes();refreshReadouts();storeOptions()
+}
+function missRate(m,i){return missChance(enemy,m.hp,odds,i)}
 function refreshReadouts(){if(match)hud($('status').textContent)}
-function validTimes(t){return t&&Number.isInteger(t.attack)&&t.attack>=750&&t.attack<=2300&&Number.isInteger(t.parry)&&t.parry>=50&&t.parry<=450&&Number.isInteger(t.charge)&&t.charge>=2&&t.charge<=6}
+function selectRival(id,save=true){
+ enemy=id
+ const def=rivals[id],prefs=setups[id]
+ times=prefs.times;odds=prefs.odds;custom=prefs.guard
+ hp0=def.life;targets=['Cabeza','Torso',...def.arms,'Pierna derecha','Pierna izquierda']
+ restPose=custom?.pose||guardPose(id)
+ rivalShape=custom||{...baseShape,...def.shape}
+ $('enemyName').textContent=def.name
+ $('tip').textContent=def.hint
+ refreshTimes();rebuildOdds();sliders.forEach(f=>f())
+ if(save)storeOptions()
+ if(battle||match)reset()
+}
+for(const b of opponentButtons)b.onclick=()=>{
+ if(b.dataset.rival===enemy)return
+ selectRival(b.dataset.rival)
+}
+function setGuard(val){
+ const id=val?.enemy||enemy
+ setups[id].guard=val
+ selectRival(id)
+}
+$('apply').onclick=()=>{stop();setGuard(JSON.parse(JSON.stringify(state)));location.hash='duelo';say('Guardia actualizada · '+rivals[enemy].name)}
+$('defaultGuard').onclick=()=>setGuard(null)
+
 function powerHUD(m){
  const max=times.charge,ready=m.power>=max
  $('powerLabel').textContent=ready?'Lista':m.power+' / '+max
@@ -262,23 +362,11 @@ function powerHUD(m){
  $('powerSegments').replaceChildren(...Array.from({length:max},(_,i)=>{const el=document.createElement('i');el.classList.toggle('filled',i<m.power);return el}))
 }
 
-const basePose=full(stance),baseShape=defaults()
-const heroRest=full({...stance,ra:[-14,12,-44],re:[-55,12,0],rw:[4,-50,0]})
-const choose=0,defend=1,swing=2,over=3
-let hover=-1,dirty=true,custom=null
-try{if(localStorage.sodFighter04)custom=validate(JSON.parse(localStorage.sodFighter04))}catch{}
-function setGuard(val){
- custom=val
- try{if(val)localStorage.sodFighter04=JSON.stringify(val);else localStorage.removeItem('sodFighter')}catch{}
- reset();dirty=true
-}
-$('apply').onclick=()=>{stop();setGuard(JSON.parse(JSON.stringify(state)));location.hash='duelo';say('Guardia actualizada · Duelo reiniciado')}
-$('defaultGuard').onclick=()=>setGuard(null)
-targets.forEach((name,i)=>{
+for(let i=0;i<6;i++){
  const b=button($('targets'),'',()=>hit(i))
  b.onmouseenter=()=>{hover=i;dirty=true}
  b.onmouseleave=()=>{hover=-1;dirty=true}
-})
+}
 function report(text,kind=''){
  $('report').textContent=text;$('report').dataset.kind=kind
 }
@@ -288,10 +376,12 @@ function hud(msg){
  $('health').dataset.injury=critical?'critical':''
  $('health').innerHTML='Turno '+m.turn+'<small>'+(m.life<=0?'Caíste':critical?'Malherido':m.life<=55?'Herido':m.life<100?'Lastimado':'Ileso')+'</small>'
  $('weapon').disabled=m.phase!==choose
+ $('gear').textContent=equipmentLabel(enemy,m.hp)
+ for(const b of opponentButtons)b.disabled=!m.paused&&(m.phase===defend||m.phase===swing)
  ;[...$('targets').children].forEach((b,i)=>{
   const current=m.hp[i]
   const lost=['Vencido','Vencido','Amputado','Amputado','Amputada','Amputada']
-  const label=!current?lost[i]:current<=hp0[i]*.35?'Daño grave':current<hp0[i]?'Con daño':i===1&&m.hp[3]?'Cubierto':''
+  const label=!current?lost[i]:current<=hp0[i]*.35?'Daño grave':current<hp0[i]?'Con daño':i===1&&hasShield(enemy,m.hp)?'Cubierto':''
   b.innerHTML=targets[i]+'<b class="'+(current<hp0[i]?'hurt':'')+'">'+label+(current&&$('showOdds').checked?'<small class=effective>'+missRate(m,i)+' % fallo</small>':'')+'</b>'
   b.classList.toggle('lost',!current)
   b.disabled=m.phase!==choose||!current
@@ -320,7 +410,7 @@ function reset(){
  match={hp:[...hp0],life:100,turn:1,phase:choose,pos:1,from:1,step:-1000,mask:[],power:0,action:'',until:0,target:-1,paused:0,impact:null,playerImpact:null}
  $('pause').hidden=true;hover=-1;fx.clear()
  $('defaultGuard').disabled=!custom
- $('customNote').textContent=custom?'Guardia personalizada. El duelo conserva su cámara, espada y escudo.':'Centinela común · Guardia original'
+ $('customNote').textContent=rivals[enemy].name+(custom?' · Guardia personalizada':' · Guardia original')
  $('clock').firstElementChild.style.width=0
  report('');hud('Tu turno · Elige dónde atacar')
  if(battle&&w>1){render();dirty=false}
@@ -337,7 +427,7 @@ function hit(i){
   stage.scrollIntoView({block:'start',behavior:'instant'})
  }
  m.miss=Math.random()*100<missRate(m,i)
- m.coveredMiss=m.miss&&(i===0||i===1)&&!!m.hp[3]
+ m.coveredMiss=m.miss&&(i===0||i===1)&&(hasShield(enemy,m.hp)||hasAxe(enemy,m.hp))
  m.charged=m.power>=times.charge;m.contacted=false;m.playerImpact=null;m.impact=null
  m.phase=swing;m.swingStart=performance.now();m.action='';m.until=0;hover=-1
  sounds.play(['slash','swing','thrust'][m.weapon],(m.pos-1)*.32)
@@ -361,29 +451,39 @@ function contact(m,t){
   report((m.coveredMiss?'Interceptado':'Fallaste')+' · '+targets[i],'miss')
   return
  }
- const covered=i===1&&m.hp[3]>0
+ const covered=i===1&&hasShield(enemy,m.hp)
  if(m.charged)m.power=0
- const damage=[[13,24,24,10,23,23],[21,18,16,34,18,18],[16,25,18,8,16,16]][m.weapon][i]
+ const damageIndex=i===3&&enemy!=='centinela'?2:i
+ const damage=[[13,24,24,10,23,23],[21,18,16,34,18,18],[16,25,18,8,16,16]][m.weapon][damageIndex]
  m.hp[i]=i===0?0:Math.max(0,m.hp[i]-Math.floor(damage*(m.charged?2:1)*(covered?.45:1)))
  powerHUD(m)
  const broken=!m.hp[i]
- const kind=broken?'break':covered||i===3?'block':['cut','impact','pierce'][m.weapon]
+ const kind=broken?'break':covered||damageIndex===3?'block':['cut','impact','pierce'][m.weapon]
  sounds.play(kind,pan)
  fx.burst(kind,where,t,pan<0?-1:1)
  m.impact={time:t,index:i,kind}
- const disabled=['Golpe decisivo','Golpe decisivo','Brazo de espada amputado','Brazo de escudo amputado','Pierna amputada','Pierna amputada']
+ const armLoss=enemy==='verdugo'&&(i===2||i===3)&&m.hp[i===2?3:2]?'El hacha cayó':'Brazo amputado'
+ const disabled=['Golpe decisivo','Golpe decisivo',armLoss,armLoss,'Pierna amputada','Pierna amputada']
  report(broken?disabled[i]:covered?'El escudo amortiguó el golpe':'Acierto · '+targets[i])
  if(!m.hp[0]||!m.hp[1]){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
 }
 function startReply(m,t){
- m.type=m.hp[2]?(m.turn===1?0:Math.floor(Math.random()*4)):0
- m.mask=[[m.pos],[0,1],[1,2],[0,1,2]][m.type]
- m.duration=times.attack+(m.hp[2]?0:250)
+ m.sequence=attackPlan(enemy,m.hp,m.turn)
+ m.index=0
+ beginStrike(m,t)
+}
+function beginStrike(m,t){
+ const strike=m.sequence[m.index]
+ m.type=strike.clip
+ m.mask=threatened(strike.zone,m.pos)
+ m.duration=times.attack+(strike.delay||0)
  m.window=times.parry;m.start=t;m.end=t+m.duration;m.phase=defend;m.action='';m.cued=false
+ $('clock').firstElementChild.style.width=0
  $('clock').lastElementChild.style.width=100*m.window/m.duration+'%'
- m.incoming=m.hp[2]?['Estocada','Barrido izquierdo','Barrido derecho','Golpe amplio'][m.type]:'Empujón'
+ m.incoming=(m.sequence.length>1?(m.index+1)+'/'+m.sequence.length+' · ':'')+strike.name
  hud(m.incoming+' · Defiéndete')
 }
+
 function act(k){
  if(k==='r'){reset();return}
  const m=match,t=performance.now()
@@ -409,21 +509,27 @@ for(let b of $('keys').children){
 }
 function resolve(m,t){
  const safe=!m.mask.includes(m.pos)&&m.end-m.step>=160
- const parried=!safe&&m.action==='parry'
- if(parried)m.power=Math.min(times.charge,m.power+1)
- const d=safe||parried?0:m.action==='block'?5:25
- const result=safe?'dodge':parried?'parry':d===5?'block':'hurt'
+ const {kind,loss}=defenseResult(m.sequence[m.index],safe,m.action)
+ if(kind==='parry')m.power=Math.min(times.charge,m.power+1)
  const where=m.playerPoint||[laneX[m.pos],.72]
- fx.burst(result,where,t,m.from>m.pos?-1:1)
- sounds.play(safe?'miss':result,(m.pos-1)*.45)
- m.playerImpact={time:t,kind:result}
- m.life=Math.max(0,m.life-d);m.turn++;m.phase=m.life?choose:over
+ fx.burst(kind,where,t,m.from>m.pos?-1:1)
+ sounds.play(safe?'miss':kind,(m.pos-1)*.45)
+ m.playerImpact={time:t,kind}
+ m.life=Math.max(0,m.life-loss)
+ const feedback={dodge:'Esquiva',block:'Bloqueo',hurt:'Recibiste el golpe',
+  parry:m.power===times.charge?'Parry · Potencia lista':'Parry · Potencia '+m.power+'/'+times.charge}[kind]
+ if(m.life&&m.index+1<m.sequence.length){
+  report('1/2 · '+feedback,kind)
+  m.index++;beginStrike(m,t)
+  return
+ }
+ m.turn++;m.phase=m.life?choose:over
  m.until=t+320;m.action='';m.finish=t
  $('clock').firstElementChild.style.width=0
  if(!m.life)hud('Derrota · R para repetir')
- else if(parried)hud(m.power===times.charge?'Parry · Potencia lista':'Parry · Potencia '+m.power+'/'+times.charge)
- else hud((safe?'Esquiva':d===5?'Bloqueo':'Recibiste el golpe')+' · Tu turno')
+ else hud((m.index?'2/2 · ':'')+feedback+(kind==='parry'?'':' · Tu turno'))
 }
+
 function advance(m,t){
  if(m.phase===swing){
   if(!m.contacted&&t-m.swingStart>=contactAt)contact(m,t)
@@ -432,7 +538,7 @@ function advance(m,t){
  if(m.phase===defend){
   if(t>=m.end){resolve(m,t);return}
   if(!m.cued&&m.end-t<=m.window){
-   m.cued=true;sounds.play(m.type===3?'swing':'slash',0,.88)
+   m.cued=true;sounds.play(m.type===4?'rustle':enemy==='verdugo'||m.type===3&&enemy==='centinela'?'swing':m.type===0?'thrust':'slash',0,.88)
   }
   const bar=$('clock').firstElementChild
   bar.style.width=100*clamp((t-m.start)/m.duration,0,1)+'%'
@@ -477,13 +583,21 @@ function heroPose(m,t){
  return p
 }
 function foePose(m,t){
- const rest=custom?.pose||basePose
+ const rest=restPose
  const frame=m.phase===defend?clamp((t-m.start)/m.duration,0,1)*.77:m.until>t?.77+.23*(1-(m.until-t)/320):0
- let p=frame?motion(rest,m.hp[2]?m.type:4,frame):full(rest)
+ let p=frame?attackMotion(enemy,rest,m.type,frame):full(rest)
+ if(frame&&m.type===4&&enemy!=='centinela'){
+  const push=full({...rest,ra:[-85,10,-9],re:[-15,0,0],la:[-85,-10,9],le:[-15,0,0],rib:[24,15,0]})
+  p=mix(rest,push,frame<.77?(frame/.77)**3:Math.max(0,(1-frame)/.23))
+ }
+ if(m.phase===defend&&m.index>0&&frame<.18){
+  const last=m.sequence[m.index-1]
+  p=mix(attackMotion(enemy,rest,last.clip,.77),p,frame/.18)
+ }
  const k=m.target
  if(m.phase===swing&&m.miss){
   const shift=Math.sin(Math.PI*clamp((t-m.swingStart-35)/410,0,1))
-  if(m.coveredMiss)p=mix(p,full(templates.Bloqueo),shift*.9)
+  if(m.coveredMiss)p=mix(p,attackMotion(enemy,rest,4,.77),shift*.9)
   else if(k===0){p.rib[2]-=18*shift;p.head[2]-=12*shift;p.head[0]+=12*shift}
   else if(k===1){p.rib[1]+=36*shift;p.rib[0]-=18*shift}
   else if(k===2||k===3){
@@ -526,17 +640,17 @@ function paintDuel(t){
  m.playerPoint=m.action==='block'?anchor(hero.nodes.lw,[0,-.1,0]):m.action==='parry'?anchor(hero.nodes.rw,[0,-.1,.26]):anchor(hero.nodes.rib,[0,.32,0])
  engine.clearDepth()
  hero.root.visible=false;foe.root.visible=true
- foe.pose(foePose(m,t),custom||baseShape,0,m.hp)
+ foe.pose(foePose(m,t),rivalShape,0,m.hp)
  $('baseShadow').style.top=(52+1.2*narrow)+'%'
  const selected=m.phase?null:hover
- foe.display({...baseShape,plate:state.plate,lines:state.lines},selected,m.hp)
+ foe.display({...baseShape,enemy,plate:state.plate,lines:state.lines},selected,m.hp)
  if(m.impact&&$('particles').checked&&t-m.impact.time<165){
   const flash=1-(t-m.impact.time)/165
   for(const part of foe.pieces)if(part.userData.part===m.impact.index)part.original.emissive.setRGB(.6*flash,.24*flash,.065*flash)
  }
  camera(40+(loc-.5)*27,5,46,62*narrow,.5,.52-.23*narrow)
  engine.render(scene,cam)
- if(m.phase===swing&&!m.contacted){m.strikePoint=strikePoint(m.target);m.guardPoint=strikePoint(3)}
+ if(m.phase===swing&&!m.contacted){m.strikePoint=strikePoint(m.target);m.guardPoint=enemy==='verdugo'?anchor(foe.equipment.axe,[0,.12,0]):strikePoint(3)}
  if(m.hover!==selected){
   ;[...$('targets').children].forEach((b,i)=>b.classList.toggle('hot',i===selected&&!b.disabled))
   m.hover=selected
@@ -545,22 +659,27 @@ function paintDuel(t){
 }
 
 function config(){
- return {schema:'SOD-combat-0.4',odds:[...odds],times:{...times},options:Object.fromEntries(['hints','motion','particles','showOdds'].map(k=>[k,$(k).checked])),weapon:$('weapon').selectedIndex,sound:sounds.settings(),editor:JSON.parse(JSON.stringify(state)),guard:custom}
+ return {schema:'SOD-combat-0.5',enemy,setups:JSON.parse(JSON.stringify(setups)),options:flags(),
+  weapon:$('weapon').selectedIndex,sound:sounds.settings(),editor:JSON.parse(JSON.stringify(state))}
 }
 function applyConfig(c){
- if(!c||c.schema!=='SOD-combat-0.4'||!validTimes(c.times)||!Array.isArray(c.odds)||c.odds.length!==7||!c.odds.every(x=>Number.isInteger(x)&&x>=0&&x<=100)||![0,1,2].includes(c.weapon)||!c.options||!['hints','motion','particles','showOdds'].every(k=>typeof c.options[k]==='boolean')||!c.sound||typeof c.sound.muted!=='boolean'||!Number.isFinite(c.sound.level)||c.sound.level<0||c.sound.level>100)throw Error('Configuración inválida')
- const editor=validate(c.editor),guard=c.guard===null?null:validate(c.guard)
- freeze();state=editor
- Object.assign(times,c.times)
- for(const k of ['hints','motion','particles','showOdds'])$(k).checked=c.options[k]
+ if(!c||!['SOD-combat-0.4','SOD-combat-0.5'].includes(c.schema)||![0,1,2].includes(c.weapon)||
+  !options.every(k=>typeof c.options?.[k]==='boolean')||typeof c.sound?.muted!=='boolean'||
+  !Number.isFinite(c.sound.level)||c.sound.level<0||c.sound.level>100)throw Error()
+ const old=c.schema==='SOD-combat-0.4',id=old?'centinela':c.enemy
+ if(!rivalIDs.includes(id)||(!old&&!c.setups))throw Error()
+ const incoming=old?{...setups,centinela:checkedSetup(c,'centinela')}:setupsFrom(c.setups)
+ const editor=validate(c.editor)
+ freeze();state=editor;setups=incoming
+ for(const k of options)$(k).checked=c.options[k]
  $('weapon').selectedIndex=c.weapon;sounds.configure(c.sound)
- setOdds(c.odds);setGuard(guard);storeOptions();remember();sync()
+ selectRival(id);remember();sync()
 }
-$('configSave').onclick=()=>download(URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'})),'SOD-config-0.4.json')
+$('configSave').onclick=()=>download(URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'})),'SOD-config-0.5.json')
 $('configLoad').onclick=()=>$('configInput').click()
 $('configInput').onchange=async e=>{
  try{applyConfig(JSON.parse(await e.target.files[0].text()));say('Configuración importada · Duelo reiniciado')}
- catch{say('El archivo no es una configuración válida de la versión 0.4.')}
+ catch{say('Usa una configuración de combate 0.4 o 0.5. Para una pose, abre el editor.')}
  e.target.value=''
 }
 
@@ -617,6 +736,7 @@ function loop(now){
  if(!battle&&playing){scrub((tick+Math.min(now-then,100)/2200)%1);then=now}
  requestAnimationFrame(loop)
 }
+selectRival(enemy,false)
 mode(location.hash!=='#editor')
 new ResizeObserver(resize).observe(stage)
 requestAnimationFrame(loop)
