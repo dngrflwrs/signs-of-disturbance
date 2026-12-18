@@ -159,3 +159,43 @@ body.battle #opponents{display:flex;justify-content:center;gap:5px;padding:9px 1
  body.battle #stage{height:clamp(330px,54svh,550px)}
 }
 @media(max-width:370px){#opponents svg{display:none}}
+
+/* Duelo 0.6 */
+#actions{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}
+#actions button{grid-column:span 2;font-size:12px;padding:7px 3px}
+#actions button:nth-last-child(-n+2){grid-column:span 3}
+#actions button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#actionPage p{margin:8px 0}
+#actionPage button{width:100%;justify-content:space-between;margin:6px 0}
+#actionPage h3{font:19px Georgia;margin:16px 0 8px}
+#actionPage li,#history{font-size:13px;line-height:1.6}
+#actionPage ul,#history{padding-left:17px}
+#history{max-height:245px;overflow-y:auto;list-style:none;padding:0}
+#history li{border-top:1px solid var(--line);padding:6px 0}
+#history li:first-child{color:var(--red)}
+#stats table{font-size:12px;width:100%;border-collapse:collapse;text-align:left;margin:10px 0}
+#stats th,#stats td{border-bottom:1px solid var(--line);padding:5px 3px}
+#stats td:not(:first-child){font-variant-numeric:tabular-nums}
+#health .affliction{font:12px system-ui;text-transform:none;letter-spacing:0;max-width:150px}
+#line{font:italic 15px/1.25 Georgia;color:#804630;min-height:20px;margin-bottom:4px}
+#drops{position:absolute;inset:0;z-index:3;pointer-events:none}
+#drops span{position:absolute;font-size:15px;transform:translate(-50%,-75%);filter:drop-shadow(0 0 2px white)}
+#targets.many{grid-template-columns:1fr 1fr}
+#targets.many button{font-size:12px;min-width:0;padding:7px 5px;gap:2px;flex-wrap:wrap}
+#targets.many button:nth-child(-n+2){grid-column:span 2}
+#targets.many button b{font-size:10px}
+#targets.many button b small{font-size:10px}
+#targets button b{max-width:54%}
+#clock.noParry i{display:none}
+#keys button:disabled{cursor:default}
+@media(max-width:1040px){#opponents button{padding:6px;gap:5px}}
+@media(max-width:620px){
+ #opponents svg{display:none}
+ #opponents span{font-size:14px}
+ #opponents button{padding-inline:1px}
+ #health .affliction{max-width:96px;font-size:10px}
+ #line{font-size:13px;min-height:18px}
+ #opponents small{letter-spacing:0}
+ #report{font-size:11px}
+ #status{font-size:15px}
+}

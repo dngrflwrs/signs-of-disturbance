@@ -1,4 +1,4 @@
-# Signs of Disturbance · 0.5
+# Signs of Disturbance · 0.6
 
 [Duelo](https://dngrflwrs.github.io/signs-of-disturbance/) · [Maniquí](https://dngrflwrs.github.io/signs-of-disturbance/editor/)
 
@@ -6,20 +6,54 @@ Abre `index.html` en un navegador con WebGL. El juego se ejecuta sin conexión y
 
 ## Duelo
 
-Elige un rival arriba del escenario. Cambiarlo reinicia el duelo. Elige tu arma, pulsa sobre el maniquí o selecciona una de las seis zonas en la lista. Ganas al acertar en la cabeza o al agotar la integridad del torso. El rival sigue atacando incluso si pierde las dos piernas.
+Elige un rival arriba del escenario. Cambiarlo reinicia el duelo. Puedes pulsar el modelo o la lista. Para vencer a un humano agota la resistencia de su cabeza o torso. Solo el abdomen es vital para la Hiladora. Las extremidades funcionan hasta que se pierden. Los humanos sin brazos hacen placajes de 7 de daño.
 
-| Rival | Preparación | Ataques y defensa |
+| Rival | Preparación inicial | Decisión |
 | --- | ---: | --- |
-| Centinela | 1.5 s | Empieza con una estocada. El escudo amortigua los impactos en el torso. Sin el brazo de espada solo puede empujar. |
-| Verdugo | 1.9 s | Alterna hachazo vertical, siega lateral y barrido total. Su bloqueo con el mango se ve al fallar un golpe a una zona vital. Si pierde cualquier brazo, suelta el hacha y empuja. |
-| Duelista | 1 s por corte | Alterna izquierda y derecha. Cada tercer turno hace dos cortes consecutivos en sentidos opuestos. Con una sola daga ataca tu posición una vez. Sin dagas empuja. |
+| Centinela | 1.5 s | El escudo absorbe el 55 % del daño al torso. Una maza puede romper el brazo del escudo de un golpe. Si pierde primero la espada, golpea con el escudo. |
+| Verdugo | 1.9 s | Esquivar el hachazo vertical baja el fallo de cabeza del 95 % al 30 % un turno. El barrido total cubre las tres posiciones. Al perder cualquier brazo, suelta el hacha y golpea con el puño libre. |
+| Duelista | 1 s por corte | Cada tercer turno encadena dos cortes si tiene ambas dagas. Sus piernas son frágiles. Acepta una tregua al perder una daga. |
+| Hiladora | 1.25 s | Alterna escupitajos y zarpazos. Cada pata perdida sube 12.5 puntos la probabilidad de exponer el apéndice un turno. Sin patas sigue escupiendo y queda expuesto permanentemente. Sin apéndice ataca con las patas. Si pierde todo, embiste. |
 
 - **A / D** desplazan al protagonista una posición. El paso tarda 160 ms. Sal de las zonas marcadas antes del impacto.
 - **Espacio** bloquea un golpe. El hacha hace daño considerable incluso al bloquear. Un barrido total cubre las tres posiciones.
 - **F** desvía un ataque durante el tramo verde si tu posición está en peligro. Por defecto la ventana dura 225 ms. Si te adelantas, quedas expuesto. Con tres desvíos el arma se ilumina y el siguiente acierto hace daño doble. Fallar conserva la potencia.
 - **M** activa o silencia los efectos. **Esc** pausa y reanuda un intercambio. Cambiar de pestaña también lo pausa. **R** reinicia el duelo.
 
-Cada corte del ataque doble requiere una defensa propia. Las indicaciones 1/2 y 2/2 identifican el corte actual. Puedes combinar esquiva, bloqueo y parry. El turno avanza después del último golpe. El medio segundo de tu ataque queda fuera del tiempo de defensa. Los empujones tardan 250 ms adicionales.
+Cada corte del ataque doble requiere una defensa propia. Las indicaciones 1/2 y 2/2 identifican el corte actual. Puedes combinar esquiva, bloqueo y parry. El turno avanza después del último golpe. El medio segundo de tu ataque queda fuera del tiempo de defensa. Cada tres turnos el tiempo de preparación disminuye un 10 % del valor inicial hasta el 70 %. Los placajes añaden 180 ms. El bloqueo cuesta un punto adicional cada tres turnos hasta cuatro extra, salvo para puños, empujones y placajes. La esquiva completa y el parry evitan el daño del impacto. El escupitajo admite solo esquiva y bloqueo.
+
+## Acciones y estados
+
+- **Examinar** anticipa el ataque y muestra pistas. Perder una parte puede cambiar el ataque previsto. **Inventario** muestra equipo, consumibles y heridas. Ambas consultas son gratuitas.
+- **Objeto** gasta el turno. Empiezas con dos vendas que detienen todos los sangrados, un antídoto y un tónico que restaura 28 de salud.
+- **Hablar** permite un intento por duelo. El Centinela acepta retirarse si perdió el escudo y sufrió una herida en el torso. El Verdugo debe haber perdido el hacha y al menos la mitad de la resistencia del torso. Tras cortar dos patas, gritar puede exponer el apéndice de la Hiladora. Intentarlo provoca una respuesta salvo que haya tregua.
+- **Registro del duelo** conserva los eventos desde el último reinicio. **Balance de prueba** muestra la resistencia inicial y el daño normal con el equipo actual. La vida restante permanece oculta.
+
+El protagonista empieza con 100 de salud. Un golpe sin defender puede amputar una extremidad o causar sangrado. Una pierna perdida aumenta el paso a 300 ms, dos impiden esquivar. Sin brazo derecho se pierden el arma, el parry y la carga. Se puede golpear con escudo (12) o con el cuerpo (7). Sin brazo izquierdo cubrirse deja pasar el 60 % del daño.
+
+| Ataque recibido | Sangrado | Amputación |
+| --- | ---: | ---: |
+| Espada | 60 % | 12 % |
+| Hacha | 20 % | 42 % |
+| Daga | 78 % | 4 % |
+| Garra | 35 % | 0 % |
+
+Cada herida 🩸 resta 4 por turno a la zona del rival o a la salud del protagonista. El veneno siempre se aplica al recibir el escupitajo sin defensa y resta 6 por turno. Ambos duran tres turnos a partir del siguiente intercambio. Repetir un efecto en el mismo sitio renueva su duración. En un ataque doble solo se descuentan los efectos al final del segundo golpe.
+
+| Zona | Centinela | Verdugo | Duelista | Hiladora |
+| --- | ---: | ---: | ---: | ---: |
+| Cabeza o apéndice | 12 | 18 | 10 | 23 |
+| Torso o abdomen | 155 | 185 | 135 | 145 |
+| Brazo derecho / izquierdo | 36 / 34 | 40 / 40 | 30 / 30 | — |
+| Cada pierna o pata | 52 | 36 | 20 | 18 |
+
+| Arma del jugador | Cabeza | Torso libre | Brazo o apéndice | Brazo del escudo | Pierna o pata | Sangrado |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Espada | 13 | 24 | 24 | 10 | 23 | 60 % |
+| Maza | 21 | 18 | 16 | 34 | 18 | 5 % |
+| Estoque | 16 | 25 | 18 | 8 | 16 | 40 % |
+
+El torso protegido por el escudo no sangra por ese impacto. La carga duplica el daño antes de aplicar la protección y redondear hacia abajo.
 
 ## Probabilidades iniciales de fallo
 
@@ -31,17 +65,21 @@ Cada corte del ataque doble requiere una defensa propia. Las indicaciones 1/2 y 
 | Brazo izquierdo | 35 % | 18 % | 28 % |
 | Cada pierna | 20 % | 16 % | 30 % |
 
-Cada pierna amputada reduce el fallo de cabeza en 22 puntos porcentuales. Cada brazo amputado reduce el fallo de torso en 16 puntos, salvo el brazo del escudo del Centinela. Sin el escudo, el fallo base del torso pasa a 38 % y se elimina la amortiguación del daño. El daño parcial conserva la función de la extremidad hasta su amputación.
+Cada pierna amputada reduce el fallo de cabeza en 22 puntos porcentuales para el Centinela y el Verdugo, y 34 para el Duelista. Durante la apertura especial del Verdugo cada pierna resta 10 puntos. Cada brazo amputado reduce el fallo de torso en 16 puntos, salvo el brazo del escudo del Centinela. Sin el escudo, el fallo base del torso pasa a 20 % y se elimina la amortiguación del daño. El daño parcial conserva la función de la extremidad hasta su amputación.
+
+La Hiladora tiene 88 % de fallo en el apéndice, que baja al 5 % al exponerlo. Al destruirlo, el fallo de abdomen baja del 62 % al 12 %. Las patas tienen del 16 al 25 % de fallo según su posición.
 
 ## Pruebas y ajustes
 
+Ejecuta `node tests/rivals.mjs` para verificar las reglas y `node tests/balance.mjs` para comparar estrategias. La simulación bloquea cada ataque desde el centro y permite cambiar de arma gratis. Cada ruta se ejecuta 5,000 veces con una semilla fija. La mediana mide los turnos teóricos para vencer aunque se agote antes la salud. El porcentaje de supervivencia sí exige llegar vivo al final. No estima el desempeño de jugadores reales.
+
 En **Probabilidad de fallo** y **Ritmo y efectos** puedes ajustar las probabilidades, los tiempos y los parries necesarios para cargar por separado para cada rival. También puedes mostrar el fallo efectivo de cada zona. Las ayudas, la animación en reposo, los efectos visuales y el audio son comunes.
 
-**Configuración de pruebas** exporta los ajustes y guardias de los tres rivales, la selección actual, el estado del editor y el sonido. Importar el JSON reinicia el duelo. Las configuraciones de la versión 0.4 se aplican al Centinela y conservan los ajustes de los demás. El navegador guarda las preferencias localmente cuando el almacenamiento está disponible.
+**Configuración de pruebas** exporta los ajustes de los cuatro rivales y las tres guardias humanas, la selección actual, el estado del editor y el sonido. Importar el JSON reinicia el duelo. Las configuraciones de la versión 0.4 se aplican al Centinela y conservan los ajustes de los demás. Las de 0.5 añaden la Hiladora con valores iniciales. El navegador guarda las preferencias localmente cuando el almacenamiento está disponible.
 
 ## Componer y dibujar
 
-El selector de maniquí permite elegir los tres rivales y sus armas. Los botones de pose del Verdugo y el Duelista reutilizan fotogramas de sus ataques. Para el hacha, coloca las manos sobre el mismo mango con la derecha más cerca del filo. En poses extremas las manos pueden superar la longitud del mango.
+El selector de maniquí permite elegir los tres humanos y sus armas. La Hiladora solo está disponible en Duelo. Los botones de pose del Verdugo y el Duelista reutilizan fotogramas de sus ataques. Para el hacha, coloca las manos sobre el mismo mango con la derecha más cerca del filo. En poses extremas las manos pueden superar la longitud del mango.
 
 - Arrastra para girar la cámara. Usa la rueda para acercarte y Mayús + arrastre para mover el encuadre. El botón de casa restablece la cámara.
 - Las poses Guardia, Alzada, Estocada y Bloqueo usan exactamente los ángulos de los cuatro archivos de Santiago. La cámara inicial del editor también conserva su encuadre. Elige un maniquí base. Haz clic sobre una pieza o elige una articulación en la lista. Las rotaciones son locales. El esqueleto admite poses exageradas y no impone límites anatómicos ni evita intersecciones. Comprueba también el perfil.
@@ -56,6 +94,8 @@ El selector de maniquí permite elegir los tres rivales y sus armas. Los botones
 
 - `rivals.js` define perfiles, probabilidades, secuencias de ataque y resolución de la defensa. Puedes verificar sus reglas con `node tests/rivals.mjs`.
 - `rig.js` contiene la geometría, las articulaciones, las poses y las animaciones.
+- `spider.js` crea la Hiladora y articula sus patas y apéndice.
+- `encounter.js` controla las heridas, los objetos, el diálogo y el registro.
 - `studio.js` controla el editor, la exportación y el combate.
 - `effects.js` crea los sonidos con Web Audio y dibuja los efectos sobre un lienzo independiente.
 - `studio.css` e `index.html` definen la interfaz.

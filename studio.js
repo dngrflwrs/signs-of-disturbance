@@ -8,8 +8,8 @@ function button(el,text,fn){
 const engine=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
 engine.autoClear=false
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.01,100),ray=new T.Raycaster()
-const foe=rig(),hero=rig(true)
-scene.add(foe.root,hero.root,new T.HemisphereLight(0xfff9eb,0xd6dcf4,1.6))
+const foe=rig(),hero=rig(true),spider=spiderRig()
+scene.add(spider.root,foe.root,hero.root,new T.HemisphereLight(0xfff9eb,0xd6dcf4,1.6))
 for(let [x,y,z,a] of [[-3,5,4,2.25],[3,2,-4,1.5]]){
  let light=new T.DirectionalLight(0xfff9f0,a);light.position.set(x,y,z);scene.add(light)
 }
@@ -28,7 +28,7 @@ function validate(obj){
  const d=defaults()
  if(!obj||!obj.pose||!/^#[0-9a-f]{6}$/i.test(obj.paper))throw Error()
  if(obj.enemy===undefined)obj.enemy='centinela'
- if(!rivalIDs.includes(obj.enemy))throw Error()
+ if(!humans.includes(obj.enemy))throw Error()
  for(let k of Object.keys(d)){
   if(typeof obj[k]!==typeof d[k])throw Error()
   if(typeof d[k]==='number'&&(!Number.isFinite(obj[k])||Math.abs(obj[k])>360))throw Error()
@@ -61,7 +61,7 @@ function camera(yaw,tilt,focal,zoom,x=.5,y=.5){
 function render(clean=false){
  engine.clear()
  if(battle){paintDuel(performance.now());return}
- hero.root.visible=false;foe.root.visible=true
+ spider.root.visible=false;hero.root.visible=false;foe.root.visible=true
  floor.visible=state.grid&&!clean
  shadow.visible=!clean&&state.tilt>=0
  foe.pose(state.pose,state,0)
@@ -212,7 +212,8 @@ $('file').onchange=async e=>{
 function pick(e){
  const rect=canvas.getBoundingClientRect()
  ray.setFromCamera({x:(e.clientX-rect.left)/w*2-1,y:1-(e.clientY-rect.top)/h*2},cam)
- return ray.intersectObjects(foe.pieces.filter(m=>{for(let p=m;p&&p!==foe.root;p=p.parent)if(!p.visible)return false;return true}),false)[0]?.object.userData
+ const model=battle&&isSpider()?spider:foe
+ return ray.intersectObjects(model.pieces.filter(m=>{for(let p=m;p&&p!==model.root;p=p.parent)if(!p.visible)return false;return true}),false)[0]?.object.userData
 }
 // Un gesto de desplazamiento en pantalla táctil no cuenta como ataque.
 canvas.onclick=e=>{
@@ -267,14 +268,18 @@ function checkedSetup(data,id){
  return {odds:a.slice(),times:{attack:t.attack,parry:t.parry,charge:t.charge},guard}
 }
 function setupsFrom(input){
- return Object.fromEntries(rivalIDs.map(id=>[id,input?checkedSetup(input[id],id):basicSetup(id)]))
+ return Object.fromEntries(rivalIDs.map(id=>[id,input&&!(id==='arana'&&!input[id])?checkedSetup(input[id],id):basicSetup(id)]))
 }
 let setups=setupsFrom(),enemy='centinela'
 try{
- const data=JSON.parse(localStorage.sodCombat05||'null')
+ const data=JSON.parse(localStorage.sodCombat06||localStorage.sodCombat05||'null')
  const legacy=JSON.parse(localStorage.sodCombat04||'null')
  if(data){
   setups=setupsFrom(data.setups)
+  // Actualizar solo los valores de fábrica de 0.5. Respetar perfiles ajustados.
+  if(!localStorage.sodCombat06&&setups.centinela.odds.join()==='95,78,15,35,20,20,38'){
+   setups.centinela.odds=rivals.centinela.odds.slice()
+  }
   if(rivalIDs.includes(data.enemy))enemy=data.enemy
  }else if(legacy||localStorage.sodFighter04){
   setups.centinela=checkedSetup({...basicSetup('centinela'),...legacy,guard:JSON.parse(localStorage.sodFighter04||'null')},'centinela')
@@ -284,7 +289,7 @@ try{
 }catch{}
 function flags(){return Object.fromEntries(options.map(k=>[k,$(k).checked]))}
 function storeOptions(){
- try{localStorage.sodCombat05=JSON.stringify({enemy,setups,options:flags()})}catch{}
+ try{localStorage.sodCombat06=JSON.stringify({enemy,setups,options:flags()})}catch{}
 }
 let times=setups[enemy].times,odds=setups[enemy].odds
 slider('timing','Preparación','attack',750,2300,25,' ms')
@@ -328,13 +333,18 @@ $('resetTime').onclick=()=>{
  match.power=Math.min(match.power,times.charge)
  sliders.forEach(f=>f());refreshTimes();refreshReadouts();storeOptions()
 }
-function missRate(m,i){return missChance(enemy,m.hp,odds,i)}
+function opening(m){
+ return isSpider()?exposed(m):enemy==='verdugo'&&m.openUntil>=m.turn
+}
+function missRate(m,i){return missChance(enemy,m.hp,odds,i,opening(m))}
 function refreshReadouts(){if(match)hud($('status').textContent)}
 function selectRival(id,save=true){
  enemy=id
  const def=rivals[id],prefs=setups[id]
  times=prefs.times;odds=prefs.odds;custom=prefs.guard
- hp0=def.life;targets=['Cabeza','Torso',...def.arms,'Pierna derecha','Pierna izquierda']
+ hp0=def.life;targets=def.zones||['Cabeza','Torso',...def.arms,'Pierna derecha','Pierna izquierda']
+ $('guardOptions').hidden=isSpider()
+ buildTargets()
  restPose=custom?.pose||guardPose(id)
  rivalShape=custom||{...baseShape,...def.shape}
  $('enemyName').textContent=def.name
@@ -357,15 +367,20 @@ $('defaultGuard').onclick=()=>setGuard(null)
 
 function powerHUD(m){
  const max=times.charge,ready=m.power>=max
- $('powerLabel').textContent=ready?'Lista':m.power+' / '+max
+ $('powerLabel').textContent=!m.body[2]?'Sin arma':ready?'Lista':m.power+' / '+max
  $('power').classList.toggle('ready',ready)
  $('powerSegments').replaceChildren(...Array.from({length:max},(_,i)=>{const el=document.createElement('i');el.classList.toggle('filled',i<m.power);return el}))
 }
 
-for(let i=0;i<6;i++){
- const b=button($('targets'),'',()=>hit(i))
- b.onmouseenter=()=>{hover=i;dirty=true}
- b.onmouseleave=()=>{hover=-1;dirty=true}
+function buildTargets(){
+ const list=$('targets')
+ list.replaceChildren()
+ list.classList.toggle('many',isSpider())
+ targets.forEach((_,i)=>{
+  const b=button(list,'',()=>hit(i))
+  b.onmouseenter=()=>{hover=i;dirty=true}
+  b.onmouseleave=()=>{hover=-1;dirty=true}
+ })
 }
 function report(text,kind=''){
  $('report').textContent=text;$('report').dataset.kind=kind
@@ -375,22 +390,27 @@ function hud(msg){
  $('status').textContent=msg
  $('health').dataset.injury=critical?'critical':''
  $('health').innerHTML='Turno '+m.turn+'<small>'+(m.life<=0?'Caíste':critical?'Malherido':m.life<=55?'Herido':m.life<100?'Lastimado':'Ileso')+'</small>'
- $('weapon').disabled=m.phase!==choose
- $('gear').textContent=equipmentLabel(enemy,m.hp)
+ const ailments=heroStatus(m)
+ if(ailments.length)$('health').innerHTML+='<small class="affliction">'+ailments.join(' · ')+'</small>'
+ $('weapon').disabled=m.phase!==choose||!m.body[2]
+ drawMenu(m)
+ $('gear').textContent=equipmentLabel(enemy,m.hp)+(opening(m)?(isSpider()?' · Apéndice expuesto':' · Cabeza expuesta'):'')
  for(const b of opponentButtons)b.disabled=!m.paused&&(m.phase===defend||m.phase===swing)
  ;[...$('targets').children].forEach((b,i)=>{
   const current=m.hp[i]
-  const lost=['Vencido','Vencido','Amputado','Amputado','Amputada','Amputada']
-  const label=!current?lost[i]:current<=hp0[i]*.35?'Daño grave':current<hp0[i]?'Con daño':i===1&&hasShield(enemy,m.hp)?'Cubierto':''
-  b.innerHTML=targets[i]+'<b class="'+(current<hp0[i]?'hurt':'')+'">'+label+(current&&$('showOdds').checked?'<small class=effective>'+missRate(m,i)+' % fallo</small>':'')+'</b>'
+  const lost=isSpider()?(i===1?'Vencida':i===0?'Perdido':'Perdida'):i<2?'Vencido':i<4?'Amputado':'Amputada'
+  const label=!current?lost:i===0&&opening(m)?(isSpider()?'Expuesto':'Expuesta'):isSpider()&&i===1&&!m.hp[0]?'Expuesto':current<=hp0[i]*.35?'Daño grave':current<hp0[i]?'Con daño':i===1&&hasShield(enemy,m.hp)?'Cubierto':''
+  b.innerHTML=(m.wounds[i]?'🩸 ':'')+targets[i]+'<b class="'+(current<hp0[i]?'hurt':'')+'">'+label+(current&&$('showOdds').checked?'<small class=effective>'+missRate(m,i)+' % fallo</small>':'')+'</b>'
   b.classList.toggle('lost',!current)
   b.disabled=m.phase!==choose||!current
  })
  for(let b of $('keys').children){
   const key=b.dataset.key
-  b.disabled=m.phase!==defend||!!m.action||(key==='a'&&!m.pos)||(key==='d'&&m.pos===2)
+  if(key===' ')b.textContent=m.body[3]?'Espacio · Bloquear':'Espacio · Cubrirse'
+  b.disabled=m.phase!==defend||(key==='f'&&!canParry(m))||(['a','d'].includes(key)&&!canWalk(m))||!!m.action||(key==='a'&&!m.pos)||(key==='d'&&m.pos===2)
   b.classList.toggle('chosen',m.phase===defend&&((key===' '&&m.action==='block')||(key==='f'&&m.action==='parry')))
  }
+ $('clock').classList.toggle('noParry',!canParry(m))
  $('clock').classList.toggle('active',m.phase===defend)
  lanes();powerHUD(m);dirty=true
 }
@@ -405,9 +425,11 @@ function lanes(){
 $('hints').onchange=()=>{lanes();storeOptions()}
 $('showOdds').onchange=()=>{storeOptions();refreshReadouts()}
 $('motion').onchange=$('particles').onchange=()=>{if(!$('particles').checked)fx.clear();dirty=true;storeOptions()}
-$('weapon').onchange=()=>{dirty=true;sounds.unlock();sounds.play('rustle')}
+$('weapon').onchange=()=>{dirty=true;drawMenu(match);sounds.unlock();sounds.play('rustle')}
 function reset(){
- match={hp:[...hp0],life:100,turn:1,phase:choose,pos:1,from:1,step:-1000,mask:[],power:0,action:'',until:0,target:-1,paused:0,impact:null,playerImpact:null}
+ $('line').textContent='';$('history').replaceChildren();$('drops').replaceChildren()
+ match={body:[1,1,1,1,1,1],myWounds:{},wounds:{},poison:null,items:{bandage:2,antidote:1,tonic:1},
+  openUntil:0,page:'attack',spoken:false,truce:false,plan:attackPlan(enemy,hp0,1),hp:[...hp0],life:100,turn:1,phase:choose,pos:1,from:1,step:-1000,mask:[],power:0,action:'',until:0,target:-1,paused:0,impact:null,playerImpact:null}
  $('pause').hidden=true;hover=-1;fx.clear()
  $('defaultGuard').disabled=!custom
  $('customNote').textContent=rivals[enemy].name+(custom?' · Guardia personalizada':' · Guardia original')
@@ -421,7 +443,7 @@ function hit(i){
  const m=match
  if(!battle||m.phase!==choose||!m.hp[i]||m.paused)return
  sounds.unlock()
- m.target=i;m.weapon=$('weapon').selectedIndex
+ $('line').textContent='';m.page='attack';m.target=i;m.weapon=$('weapon').selectedIndex
  m.strikePoint=strikePoint(i)
  if(window.matchMedia('(max-width:850px)').matches&&stage.getBoundingClientRect().top<0){
   stage.scrollIntoView({block:'start',behavior:'instant'})
@@ -439,6 +461,7 @@ function anchor(node,offset){
  return [clamp(.5+.5*p.x,.02,.98),clamp(.5-.5*p.y,.03,.96)]
 }
 function strikePoint(i){
+ if(isSpider())return anchor(spider.centres[i],[0,0,0])
  const [joint,x,y,z]=[['head',0,.16,.07],['rib',0,.275,.105],['re',0,-.08,0],['lw',.052,-.09,0],['rk',0,.09,0],['lk',0,.09,0]][i]
  return anchor(foe.nodes[joint],[x,y,z])
 }
@@ -453,22 +476,23 @@ function contact(m,t){
  }
  const covered=i===1&&hasShield(enemy,m.hp)
  if(m.charged)m.power=0
- const damageIndex=i===3&&enemy!=='centinela'?2:i
- const damage=[[13,24,24,10,23,23],[21,18,16,34,18,18],[16,25,18,8,16,16]][m.weapon][damageIndex]
- m.hp[i]=i===0?0:Math.max(0,m.hp[i]-Math.floor(damage*(m.charged?2:1)*(covered?.45:1)))
- powerHUD(m)
+ harmEnemy(m,i,playerDamage(enemy,m,i,m.weapon,m.charged))
  const broken=!m.hp[i]
- const kind=broken?'break':covered||damageIndex===3?'block':['cut','impact','pierce'][m.weapon]
+ if(!broken&&m.body[2]&&!covered&&Math.random()<ourBleed[m.weapon]){
+  bleedAt(m.wounds,i,m.turn)
+  logLine('🩸 Herida abierta en '+targets[i].toLowerCase()+'.')
+ }
+ if(broken&&!victory(m))m.plan=attackPlan(enemy,m.hp,m.turn)
+ const kind=broken?'break':(covered||enemy==='centinela'&&i===3)?'block':['cut','impact','pierce'][m.weapon]
  sounds.play(kind,pan)
  fx.burst(kind,where,t,pan<0?-1:1)
  m.impact={time:t,index:i,kind}
- const armLoss=enemy==='verdugo'&&(i===2||i===3)&&m.hp[i===2?3:2]?'El hacha cayó':'Brazo amputado'
- const disabled=['Golpe decisivo','Golpe decisivo',armLoss,armLoss,'Pierna amputada','Pierna amputada']
- report(broken?disabled[i]:covered?'El escudo amortiguó el golpe':'Acierto · '+targets[i])
- if(!m.hp[0]||!m.hp[1]){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
+ report(broken?'Cede · '+targets[i]:covered?'El escudo amortiguó el golpe':'Acierto · '+targets[i])
+ if(victory(m)){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
+ else hud('Ataque · '+targets[i])
 }
 function startReply(m,t){
- m.sequence=attackPlan(enemy,m.hp,m.turn)
+ m.sequence=m.plan
  m.index=0
  beginStrike(m,t)
 }
@@ -476,28 +500,28 @@ function beginStrike(m,t){
  const strike=m.sequence[m.index]
  m.type=strike.clip
  m.mask=threatened(strike.zone,m.pos)
- m.duration=times.attack+(strike.delay||0)
- m.window=times.parry;m.start=t;m.end=t+m.duration;m.phase=defend;m.action='';m.cued=false
+ m.duration=Math.round(times.attack*tempo(m.turn))+(strike.delay||0)
+ m.window=Math.min(times.parry,m.duration);m.start=t;m.end=t+m.duration;m.phase=defend;m.action='';m.cued=false
  $('clock').firstElementChild.style.width=0
  $('clock').lastElementChild.style.width=100*m.window/m.duration+'%'
  m.incoming=(m.sequence.length>1?(m.index+1)+'/'+m.sequence.length+' · ':'')+strike.name
- hud(m.incoming+' · Defiéndete')
+ hud(m.incoming+(canParry(m)?' · Defiéndete':canWalk(m)?' · Esquiva o bloquea':' · Cúbrete'))
 }
 
 function act(k){
  if(k==='r'){reset();return}
  const m=match,t=performance.now()
- if(m.phase!==defend||m.paused||t>=m.end||t-m.step<160||m.action)return
+ if(m.phase!==defend||m.paused||t>=m.end||t-m.step<stepTime(m)||m.action)return
  sounds.unlock()
  if(k==='a'||k==='d'){
   const dest=m.pos+(k==='a'?-1:1)
-  if(dest<0||dest>2)return
+  if(!canWalk(m)||dest<0||dest>2)return
   m.step=t;m.from=m.pos;m.pos=dest
   sounds.play('step',(dest-1)*.65)
-  hud(m.incoming+' · Defiéndete')
+  hud(m.incoming+(canParry(m)?' · Defiéndete':canWalk(m)?' · Esquiva o bloquea':' · Cúbrete'))
  }
  if(k===' ')m.action='block'
- if(k==='f')m.action=m.end-t<=m.window?'parry':'early'
+ if(k==='f'&&canParry(m))m.action=m.end-t<=m.window?'parry':'early'
  if(m.action){
   sounds.play('rustle',(m.pos-1)*.4)
   hud(({block:'Guardia alta',parry:'Desvío preparado',early:'Demasiado pronto'})[m.action])
@@ -508,14 +532,17 @@ for(let b of $('keys').children){
  b.onclick=e=>{if(e.detail===0)act(b.dataset.key)}
 }
 function resolve(m,t){
- const safe=!m.mask.includes(m.pos)&&m.end-m.step>=160
- const {kind,loss}=defenseResult(m.sequence[m.index],safe,m.action)
+ const safe=!m.mask.includes(m.pos)&&m.end-m.step>=stepTime(m)
+ const {kind,loss}=defenseResult(m.sequence[m.index],safe,m.action,m.turn)
  if(kind==='parry')m.power=Math.min(times.charge,m.power+1)
  const where=m.playerPoint||[laneX[m.pos],.72]
  fx.burst(kind,where,t,m.from>m.pos?-1:1)
  sounds.play(safe?'miss':kind,(m.pos-1)*.45)
  m.playerImpact={time:t,kind}
- m.life=Math.max(0,m.life-loss)
+ const strike=m.sequence[m.index]
+ const taken=kind==='block'&&!m.body[3]?Math.ceil(strike.damage*.6):loss
+ m.life=Math.max(0,m.life-taken)
+ if(kind==='hurt'&&m.life)hurtPlayer(m,strike)
  const feedback={dodge:'Esquiva',block:'Bloqueo',hurt:'Recibiste el golpe',
   parry:m.power===times.charge?'Parry · Potencia lista':'Parry · Potencia '+m.power+'/'+times.charge}[kind]
  if(m.life&&m.index+1<m.sequence.length){
@@ -523,10 +550,21 @@ function resolve(m,t){
   m.index++;beginStrike(m,t)
   return
  }
- m.turn++;m.phase=m.life?choose:over
+ if(m.life)finishWounds(m)
+ if(m.life&&!victory(m)&&kind==='dodge'&&strike.weapon==='hacha'&&strike.clip===0){
+  m.openUntil=m.turn+1
+  logLine('El hacha se clava en el suelo. La cabeza del Verdugo queda expuesta un turno.')
+ }
+ if(m.life&&!victory(m)){
+  m.turn++;m.phase=choose;m.plan=attackPlan(enemy,m.hp,m.turn)
+  if([4,7,10,13].includes(m.turn)&&m.plan[0].weapon!=='golpe'){
+   logLine(m.turn===13?'El bloqueo absorbe menos daño.': 'El rival acelera. Bloquear cuesta más salud.',true)
+  }
+ }else m.phase=over
  m.until=t+320;m.action='';m.finish=t
  $('clock').firstElementChild.style.width=0
  if(!m.life)hud('Derrota · R para repetir')
+ else if(victory(m))hud('Victoria por sangrado · R para repetir')
  else hud((m.index?'2/2 · ':'')+feedback+(kind==='parry'?'':' · Tu turno'))
 }
 
@@ -542,7 +580,7 @@ function advance(m,t){
   }
   const bar=$('clock').firstElementChild
   bar.style.width=100*clamp((t-m.start)/m.duration,0,1)+'%'
-  bar.style.background=m.cued?'#16835a':'#b44228'
+  bar.style.background=m.cued&&canParry(m)?'#16835a':'#b44228'
  }
 }
 // La respiración se compone sobre las rotaciones locales. No desplaza los pies.
@@ -565,6 +603,9 @@ function heroPose(m,t){
   const thrust=full(templates.Estocada)
   if(m.weapon===0){thrust.rib=[14,29,5];thrust.ra=[-100,8,-11];thrust.rw=[66,12,0]}
   if(m.weapon===1){thrust.rib=[22,20,2];thrust.ra=[-119,2,-12];thrust.rw=[99,7,0]}
+  if(!m.body[2]){
+   thrust.rib=[24,-18,0];thrust.la=[-96,0,12];thrust.le=[-10,0,0]
+  }
   p=mix(p,thrust,Math.sin(x*Math.PI/2)**2)
  }else if(m.action==='block'||m.action==='parry'||m.action==='early'){
   p=full(templates.Bloqueo)
@@ -586,8 +627,9 @@ function foePose(m,t){
  const rest=restPose
  const frame=m.phase===defend?clamp((t-m.start)/m.duration,0,1)*.77:m.until>t?.77+.23*(1-(m.until-t)/320):0
  let p=frame?attackMotion(enemy,rest,m.type,frame):full(rest)
- if(frame&&m.type===4&&enemy!=='centinela'){
+ if(frame&&m.type===4){
   const push=full({...rest,ra:[-85,10,-9],re:[-15,0,0],la:[-85,-10,9],le:[-15,0,0],rib:[24,15,0]})
+  if(!m.hp[2]&&!m.hp[3])push.rib=[54,4,0]
   p=mix(rest,push,frame<.77?(frame/.77)**3:Math.max(0,(1-frame)/.23))
  }
  if(m.phase===defend&&m.index>0&&frame<.18){
@@ -620,36 +662,60 @@ function foePose(m,t){
  if(!m.hp[2]){p.re[0]*=.4;p.ra[2]*=.5}
  if(!m.hp[3]){p.le[0]*=.46;p.la[0]*=.4}
  if(Boolean(m.hp[4])!==Boolean(m.hp[5]))p.rib[2]+=!m.hp[4]?7:-7
- if(m.phase===over&&m.life)p.rib[0]+=52*clamp((t-m.finish)/400,0,1)
+ if(m.phase===over&&m.life&&!m.truce)p.rib[0]+=52*clamp((t-m.finish)/400,0,1)
  return p
+}
+function woundMarkers(){
+ let index=0
+ const list=$('drops')
+ function place([x,y]){
+  let el=list.children[index++]
+  if(!el){el=document.createElement('span');el.textContent='🩸';list.append(el)}
+  el.style.left=x*100+'%';el.style.top=y*100+'%'
+ }
+ function finish(){while(list.children.length>index)list.lastElementChild.remove()}
+ return {place,finish}
 }
 function paintDuel(t){
  const m=match
  if(m.paused)t=m.paused
  else advance(m,t)
  floor.visible=false;shadow.visible=false
- const step=clamp((t-m.step)/160,0,1),loc=laneX[m.from]+(laneX[m.pos]-laneX[m.from])*step
+ const step=clamp((t-m.step)/stepTime(m),0,1),loc=laneX[m.from]+(laneX[m.pos]-laneX[m.from])*step
  const narrow=Math.min(1,w/h*1.22)
- hero.root.visible=true;foe.root.visible=false
+ spider.root.visible=false;hero.root.visible=true;foe.root.visible=false
  const p=heroPose(m,t)
  p.base[2]+=(m.from-m.pos)*Math.sin(step*Math.PI)*12
- hero.pose(p,baseShape,0)
- hero.display({...baseShape,lines:false,weapon:$('weapon').selectedIndex,charged:m.power>=times.charge||(m.phase===swing&&m.charged)},null)
+ hero.pose(p,baseShape,0,m.body)
+ hero.display({...baseShape,lines:false,weapon:$('weapon').selectedIndex,charged:m.power>=times.charge||(m.phase===swing&&m.charged)},null,m.body)
  camera(185+(loc-.5)*65,10,52,39*narrow,loc,.90-.143*narrow)
  engine.render(scene,cam)
- m.playerPoint=m.action==='block'?anchor(hero.nodes.lw,[0,-.1,0]):m.action==='parry'?anchor(hero.nodes.rw,[0,-.1,.26]):anchor(hero.nodes.rib,[0,.32,0])
- engine.clearDepth()
- hero.root.visible=false;foe.root.visible=true
- foe.pose(foePose(m,t),rivalShape,0,m.hp)
- $('baseShadow').style.top=(52+1.2*narrow)+'%'
- const selected=m.phase?null:hover
- foe.display({...baseShape,enemy,plate:state.plate,lines:state.lines},selected,m.hp)
- if(m.impact&&$('particles').checked&&t-m.impact.time<165){
-  const flash=1-(t-m.impact.time)/165
-  for(const part of foe.pieces)if(part.userData.part===m.impact.index)part.original.emissive.setRGB(.6*flash,.24*flash,.065*flash)
+ m.playerPoint=m.action==='block'&&m.body[3]?anchor(hero.nodes.lw,[0,-.1,0]):m.action==='parry'?anchor(hero.nodes.rw,[0,-.1,.26]):anchor(hero.nodes.rib,[0,.32,0])
+ const drops=woundMarkers()
+ for(const i of Object.keys(m.myWounds)){
+  const bone=['head','rib','re','le','rk','lk'][i]
+  drops.place(anchor(hero.nodes[bone],[0,i==='1'?.24:0,0]))
  }
- camera(40+(loc-.5)*27,5,46,62*narrow,.5,.52-.23*narrow)
+ engine.clearDepth()
+ hero.root.visible=false;foe.root.visible=!isSpider();spider.root.visible=isSpider()
+ const selected=m.phase||!m.hp[hover]?null:hover
+ $('baseShadow').style.top=(52+1.2*narrow)+'%'
+ if(isSpider()){
+  spider.pose(m,t,selected)
+  const scale=Math.min(1,w/h*.96)
+  camera(18+(loc-.5)*20,16,46,54*scale,.5,.52-.205*scale)
+ }else{
+  foe.pose(foePose(m,t),rivalShape,0,m.hp)
+  foe.display({...baseShape,enemy,plate:state.plate,lines:state.lines},selected,m.hp)
+  if(m.impact&&$('particles').checked&&t-m.impact.time<165){
+   const flash=1-(t-m.impact.time)/165
+   for(const part of foe.pieces)if(part.userData.part===m.impact.index)part.original.emissive.setRGB(.6*flash,.24*flash,.065*flash)
+  }
+  camera(40+(loc-.5)*27,5,46,62*narrow,.5,.52-.23*narrow)
+ }
  engine.render(scene,cam)
+ for(const i of Object.keys(m.wounds))drops.place(strikePoint(+i))
+ drops.finish()
  if(m.phase===swing&&!m.contacted){m.strikePoint=strikePoint(m.target);m.guardPoint=enemy==='verdugo'?anchor(foe.equipment.axe,[0,.12,0]):strikePoint(3)}
  if(m.hover!==selected){
   ;[...$('targets').children].forEach((b,i)=>b.classList.toggle('hot',i===selected&&!b.disabled))
@@ -659,11 +725,11 @@ function paintDuel(t){
 }
 
 function config(){
- return {schema:'SOD-combat-0.5',enemy,setups:JSON.parse(JSON.stringify(setups)),options:flags(),
+ return {schema:'SOD-combat-0.6',enemy,setups:JSON.parse(JSON.stringify(setups)),options:flags(),
   weapon:$('weapon').selectedIndex,sound:sounds.settings(),editor:JSON.parse(JSON.stringify(state))}
 }
 function applyConfig(c){
- if(!c||!['SOD-combat-0.4','SOD-combat-0.5'].includes(c.schema)||![0,1,2].includes(c.weapon)||
+ if(!c||!['SOD-combat-0.4','SOD-combat-0.5','SOD-combat-0.6'].includes(c.schema)||![0,1,2].includes(c.weapon)||
   !options.every(k=>typeof c.options?.[k]==='boolean')||typeof c.sound?.muted!=='boolean'||
   !Number.isFinite(c.sound.level)||c.sound.level<0||c.sound.level>100)throw Error()
  const old=c.schema==='SOD-combat-0.4',id=old?'centinela':c.enemy
@@ -675,11 +741,11 @@ function applyConfig(c){
  $('weapon').selectedIndex=c.weapon;sounds.configure(c.sound)
  selectRival(id);remember();sync()
 }
-$('configSave').onclick=()=>download(URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'})),'SOD-config-0.5.json')
+$('configSave').onclick=()=>download(URL.createObjectURL(new Blob([JSON.stringify(config(),null,2)],{type:'application/json'})),'SOD-config-0.6.json')
 $('configLoad').onclick=()=>$('configInput').click()
 $('configInput').onchange=async e=>{
  try{applyConfig(JSON.parse(await e.target.files[0].text()));say('Configuración importada · Duelo reiniciado')}
- catch{say('Usa una configuración de combate 0.4 o 0.5. Para una pose, abre el editor.')}
+ catch{say('Usa una configuración de combate 0.4, 0.5 o 0.6. Para una pose, abre el editor.')}
  e.target.value=''
 }
 
@@ -728,7 +794,7 @@ onkeydown=e=>{
 let lastPaint=-Infinity,wasMoving=false
 function loop(now){
  if(battle&&!match.paused){
-  const animating=match.phase===swing||match.phase===defend||now<match.finish+545||now<match.step+225
+  const animating=match.phase===swing||match.phase===defend||now<match.finish+545||now<match.step+stepTime(match)+30
   const breathe=match.phase===choose&&$('motion').checked&&now-lastPaint>=1000/30
   if(animating||wasMoving||breathe||dirty){dirty=false;lastPaint=now;render()}
   wasMoving=animating
