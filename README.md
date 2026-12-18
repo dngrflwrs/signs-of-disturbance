@@ -1,4 +1,4 @@
-# Signs of Disturbance · 0.4
+# Signs of Disturbance · 0.4.1
 
 [Duelo](https://dngrflwrs.github.io/signs-of-disturbance/) · [Maniquí](https://dngrflwrs.github.io/signs-of-disturbance/editor/)
 
@@ -6,7 +6,7 @@ Abre `index.html` en un navegador con WebGL. El juego se ejecuta sin conexión y
 
 ## Duelo
 
-Elige un arma y pulsa sobre el centinela o sobre una de las seis zonas de la lista. Un acierto limpio a la cabeza es letal. Vences al agotar la integridad del torso o amputar ambas piernas. La postura y las palabras del panel indican las lesiones. La barra que aparece durante la defensa mide el tiempo hasta el golpe del rival.
+Elige un arma y pulsa sobre el centinela o sobre una de las seis zonas de la lista. Un acierto limpio a la cabeza es letal. Vences al acertar a la cabeza o agotar la integridad del torso. Perder ambas piernas no termina el duelo. La postura y las palabras del panel indican las lesiones. La barra que aparece durante la defensa mide el tiempo hasta el golpe del rival.
 
 - **A / D** desplazan al protagonista una posición. Completa el paso antes del impacto para esquivar.
 - **Espacio** levanta la guardia y reduce el daño. Un golpe amplio cubre las tres posiciones.
@@ -14,7 +14,7 @@ Elige un arma y pulsa sobre el centinela o sobre una de las seis zonas de la lis
 - **M** activa o silencia los efectos. El audio comienza al interactuar con el juego. El control superior ajusta el volumen.
 - **Esc** pausa y reanuda un intercambio. Cambiar de pestaña también lo pausa. **R** reinicia el duelo.
 
-Tu ataque tarda medio segundo. Después, el centinela común tarda 1.5 s en responder y los últimos 225 ms permiten desviar. Amputar una pierna retrasa su respuesta 450 ms. Si pierde la espada, solo empuja y tarda otros 250 ms.
+Tu ataque tarda medio segundo. Después, el centinela común tarda 1.5 s en responder y los últimos 225 ms permiten desviar. Si pierde la espada, solo empuja y tarda otros 250 ms.
 
 ## Probabilidad de fallo
 
@@ -28,7 +28,7 @@ Tu ataque tarda medio segundo. Después, el centinela común tarda 1.5 s en resp
 | Brazo de espada | 15 % |
 | Torso sin escudo | 38 % |
 
-El fallo de cabeza baja 26 puntos porcentuales si falta el escudo, 16 si falta el brazo armado y 22 por pierna amputada. El fallo del torso baja 16 por falta del brazo armado y 16 por pierna; perder el escudo cambia el fallo base a 38 %. Para los demás blancos, cada pierna amputada baja el fallo 8 puntos. Las probabilidades tienen un mínimo de cero. El daño parcial no deshabilita extremidades. Cuando una extremidad llega a cero, desaparece del maniquí, deja de ser un blanco y pierde su equipo. Los intentos fallidos a zonas vitales con escudo presente reutilizan la pose de bloqueo; otros fallos representan esquivas. El escudo amortigua los impactos de torso que sí conectan.
+El fallo de cabeza baja 22 puntos porcentuales por pierna amputada: con los valores iniciales, el acierto pasa del 5 % al 27 % y al 49 %. La pérdida de piernas no cambia la precisión de los demás blancos ni el tiempo de reacción. El fallo del torso baja 16 puntos si falta el brazo armado y pasa a su valor base desprotegido (38 %) si falta el brazo del escudo. Perder brazos no modifica la precisión de cabeza ni de las extremidades. Las probabilidades tienen un mínimo de cero. El daño parcial no deshabilita extremidades. Cuando una extremidad llega a cero, desaparece del maniquí, deja de ser un blanco y pierde su equipo. Los intentos fallidos a zonas vitales con escudo presente reutilizan la pose de bloqueo; otros fallos representan esquivas. El escudo amortigua los impactos de torso que sí conectan.
 
 En **Probabilidad de fallo** puedes editar los valores base. En **Ritmo y efectos** puedes ajustar los tiempos, la cantidad de parries necesarios para cargar (2–6), mostrar el fallo efectivo y desactivar las marcas de peligro, el reposo y los efectos visuales. **Configuración de pruebas** permite exportar un JSON con los ajustes editables, el arma elegida, el estado del editor, la guardia personalizada y el sonido; importarlo reinicia el duelo. Se guardan los ajustes de la 0.4 en claves locales independientes de la 0.3. Los archivos de poses previos siguen siendo compatibles.
 

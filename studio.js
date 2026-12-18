@@ -250,8 +250,7 @@ $('restoreOdds').onclick=()=>setOdds(baseOdds)
 function missRate(m,i){
  const n=odds[i===1&&!m.hp[3]?6:i],h=m.hp
  const legs=Number(!h[4])+Number(!h[5])
- const reduction=i===0?(!h[3]?26:0)+(!h[2]?16:0)+legs*22:
- i===1?(!h[2]?16:0)+legs*16:legs*8
+ const reduction=i===0?legs*22:i===1?(!h[2]?16:0):0
  return clamp(n-reduction,0,100)
 }
 function refreshReadouts(){if(match)hud($('status').textContent)}
@@ -374,12 +373,12 @@ function contact(m,t){
  m.impact={time:t,index:i,kind}
  const disabled=['Golpe decisivo','Golpe decisivo','Brazo de espada amputado','Brazo de escudo amputado','Pierna amputada','Pierna amputada']
  report(broken?disabled[i]:covered?'El escudo amortiguó el golpe':'Acierto · '+targets[i])
- if(!m.hp[0]||!m.hp[1]||(!m.hp[4]&&!m.hp[5])){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
+ if(!m.hp[0]||!m.hp[1]){m.phase=over;m.finish=t;hud('Victoria · R para repetir')}
 }
 function startReply(m,t){
  m.type=m.hp[2]?(m.turn===1?0:Math.floor(Math.random()*4)):0
  m.mask=[[m.pos],[0,1],[1,2],[0,1,2]][m.type]
- m.duration=times.attack+(m.hp[4]&&m.hp[5]?0:450)+(m.hp[2]?0:250)
+ m.duration=times.attack+(m.hp[2]?0:250)
  m.window=times.parry;m.start=t;m.end=t+m.duration;m.phase=defend;m.action='';m.cued=false
  $('clock').lastElementChild.style.width=100*m.window/m.duration+'%'
  m.incoming=m.hp[2]?['Estocada','Barrido izquierdo','Barrido derecho','Golpe amplio'][m.type]:'Empujón'
@@ -506,7 +505,7 @@ function foePose(m,t){
  }
  if(!m.hp[2]){p.re[0]*=.4;p.ra[2]*=.5}
  if(!m.hp[3]){p.le[0]*=.46;p.la[0]*=.4}
- if(!m.hp[4]||!m.hp[5])p.rib[2]+=!m.hp[4]?7:-7
+ if(Boolean(m.hp[4])!==Boolean(m.hp[5]))p.rib[2]+=!m.hp[4]?7:-7
  if(m.phase===over&&m.life)p.rib[0]+=52*clamp((t-m.finish)/400,0,1)
  return p
 }
