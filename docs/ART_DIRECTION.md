@@ -11,3 +11,7 @@ En el duelo, rival de tres cuartos al fondo y protagonista de espaldas en tres p
 Las piezas se ordenan por su base y permanecen opacas. El dintel de la puerta conserva su silueta cuando el huésped pasa por debajo. El diseño de los recorridos debe procurar que los tramos ocultos sean breves. La [guía de piezas](PIEZAS.md) recoge las escalas y reglas de sustitución.
 
 En el menú, tres centros comparten un campo de curvas de nivel. El primero está activo al iniciar, el segundo al recibir el pan y el tercero al concluir la comida. La activación es provisional para probar la lectura visual. Se usan familias del sistema con alternativas para macOS y Linux. El panel de conversación reserva la derecha para retrato, historial y opciones.
+
+## Revisión 0.1.2
+
+El retrato queda en un marco propio a la izquierda del panel semitransparente. Ambos entran juntos desde el borde derecho en 0.34 segundos. Con movimiento reducido aparecen directamente. La escena conserva su encuadre y su opacidad. Las observaciones de objetos prescinden del retrato de interlocutor.

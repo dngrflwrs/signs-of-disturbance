@@ -26,3 +26,9 @@ A futuro, recordar permite recuperar una capacidad del huésped y aprender permi
 La plaza está en la parte alta de la costa. Dos torres enmarcan el descenso a la ribera y a un muelle sobre pilotes. Las ruinas mar adentro anticipan la zona de bajamar. El nivel del agua todavía es fijo.
 
 La composición del mapa se guarda en `game/world/village.tscn`. El relieve y el dibujo provisional de cada pieza se separan en `coast.gd` y `piece.gd`. El controlador `village.gd` conecta cámara, movimiento y zonas interactivas. El historial conserva hasta 48 entradas durante la sesión de exploración y se limpia al volver al menú. El guardado conserva anfitrión, elección de mesa, posición de exploración y progreso del diagrama.
+
+## Revisión 0.1.2
+
+La apertura usa los dos versos de COMMON para todos los huéspedes. Los poemas individuales se conservan como borradores en hosts.gd. Tras 1.5 segundos de entrada, 4.3 de lectura y 1.35 de salida se mantienen los dos segundos en negro. El sonido de la costa comienza antes de que aparezca el pueblo.
+
+El historial ahora pertenece a la conversación en curso. Al cerrarla se vacían tanto el registro como el texto visible. El retrato acompaña al panel flotante y queda fuera de su columna de texto. La cámara sigue al personaje hasta el muelle y no se reencuadra al hablar.

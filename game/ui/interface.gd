@@ -14,6 +14,7 @@ const Portrait = preload("res://ui/portrait.gd")
 const Contours = preload("res://ui/contours.gd")
 var relief := Contours.new()
 var transcript := RichTextLabel.new()
+var slide: Tween
 var title_font := SystemFont.new()
 var flow
 var mono := SystemFont.new()
@@ -24,8 +25,8 @@ func _ready() -> void:
 	title_font.font_names = PackedStringArray(["Baskerville","Palatino","Liberation Serif","DejaVu Serif"])
 	mono.font_names = PackedStringArray(["Menlo","Liberation Mono","DejaVu Sans Mono"])
 
-	transcript.position = Vector2(846,218)
-	transcript.size = Vector2(407,295)
+	transcript.position = Vector2(830,160)
+	transcript.size = Vector2(379,325)
 	transcript.scroll_following = true
 	transcript.visible = false
 	transcript.add_theme_font_override("normal_font",book)
@@ -33,21 +34,40 @@ func _ready() -> void:
 	transcript.add_theme_constant_override("line_separation",4)
 	add_child(transcript)
 
+func set_dialog(open: bool, still: bool) -> void:
+	if slide and slide.is_valid():
+		slide.kill()
+	position = Vector2.ZERO
+	modulate.a = 1.0
+	transcript.visible = open
+	if not open:
+		transcript.clear()
+	elif not still:
+		position.x = 650
+		modulate.a = 0.0
+		slide = create_tween().set_parallel(true)
+		slide.tween_property(self,"position:x",0.0,0.34).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		slide.tween_property(self,"modulate:a",1.0,0.19)
+
 func sync_history() -> void:
+	transcript.size.y = 325
 	transcript.clear()
 	for i in flow.history.size():
 		var entry: Dictionary = flow.history[i]
 		var current: bool = i == flow.history.size()-1
-		transcript.push_font(mono,14)
-		transcript.push_color(GOLD if current else MINT)
-		transcript.add_text(entry.who.to_upper()+"\n")
-		transcript.pop()
-		transcript.pop()
-		transcript.push_color(MILK if current else DIM)
+		if flow.history.size() > 1:
+			transcript.push_font(mono,14)
+			transcript.push_color(GOLD if current else MINT)
+			transcript.add_text(entry.who.to_upper()+"\n")
+			transcript.pop()
+			transcript.pop()
+		transcript.push_color(MILK if current else Color("c4cec6"))
 		transcript.add_text(entry.line)
 		transcript.pop()
 		if not current:
 			transcript.add_text("\n\n")
+	# Evitar que el área de desplazamiento capture clics sobre respuestas cortas.
+	transcript.size.y = minf(325,transcript.get_content_height()+6)
 	transcript.call_deferred("scroll_to_line",maxi(0,transcript.get_line_count()-1))
 
 func _text(s: String, x: float, y: float, size: int, color := MILK, w := -1.0, align := LEFT, font := book) -> void:
@@ -98,17 +118,20 @@ func _frame() -> void:
 	for j in 3:
 		_line(78,36+6*j,100,36+6*j,MINT)
 	_small("S T R A T A",119,47,MINT)
-	_small("S D    /    0.1.1   α",910,47,DIM,295,RIGHT)
+	_small("S D    /    0.1.2   α",910,47,DIM,295,RIGHT)
 	_line(72,652,1208,652)
 	_small("↑ ↓   Elegir       ↵   Confirmar",78,686)
 	_small("ESC   Volver" if flow.mode != flow.Mode.TITLE else "SISTEMA EN REPOSO",880,686,DIM,325,RIGHT)
+
+func _answers_y() -> float:
+	return clampf(transcript.position.y+transcript.get_content_height()+36,245,514)
 
 func _region(n: int) -> Rect2:
 	match flow.mode:
 		flow.Mode.TITLE: return Rect2(93,394+53*n,382,51)
 		flow.Mode.SELECT: return Rect2(100,233+86*n,422,81)
-		flow.Mode.TALK: return Rect2(836,545+55*n,418,52)
-		flow.Mode.POEM: return Rect2(470,610,340,70)
+		flow.Mode.TALK: return Rect2(821,_answers_y()+56*n,396,51)
+		flow.Mode.POEM: return Rect2(0,0,1280,720)
 		flow.Mode.BAG: return Rect2(358,523,560,54)
 		_: return Rect2(367,328+59*n,555,55)
 
@@ -127,8 +150,8 @@ func _list() -> void:
 		var small: bool = flow.mode == flow.Mode.TALK
 		var y := p.y+r.size.y*0.5+8
 		if active:
-			c = GOLD if small else MINT
-			draw_rect(r,Color(c,0.082))
+			c = Color("ffdb9c") if small else MINT
+			draw_rect(r,Color(c,0.17 if small else 0.082))
 			if small:
 				draw_rect(Rect2(p.x,p.y,2,52),GOLD)
 			var m := Vector2(p.x+18, y-8)
@@ -147,16 +170,10 @@ func _list() -> void:
 
 func _poem() -> void:
 	_screen(Color.BLACK)
-	var common: PackedStringArray = flow.Hosts.COMMON.split("\n")
-	for i in common.size():
-		_text(common[i],0,97+32*i,25,DIM,1280,CENTER)
-	_line(611,173,669,173)
-	var lines: PackedStringArray = flow.Hosts.ALL[flow.profile].poem.split("\n")
-	var pos_y := 382-(lines.size()-1)*21
-	for line in lines:
-		_text(line,0,pos_y,33,MILK,1280,CENTER)
-		pos_y += 42
-	_small("↵   Continuar",0,654,DIM,1280,CENTER)
+	var lines: PackedStringArray = flow.Hosts.COMMON.split("\n")
+	var tint := Color(MILK,flow.poem_alpha())
+	for i in lines.size():
+		_text(lines[i],0,345+57*i,41,tint,1280,CENTER,title_font)
 
 func _selection() -> void:
 	_frame()
@@ -182,16 +199,25 @@ func _modal(heading: String, note := "") -> void:
 	_list()
 
 func _dialog() -> void:
-	draw_rect(Rect2(810,0,470,720),INK)
-	_line(811,0,811,720,GOLD)
-	Portrait.paint(self,Vector2(913,108),flow.speaker)
-	var subtitle: String = {"Mara":"PANADERA","Silvio":"PESCADOR"}.get(flow.speaker,"PASO DE LA SAL")
-	_small(subtitle,1008,90,GOLD)
-	_text(flow.speaker,1006,134,31 if flow.speaker.length()<14 else 25,MILK,-1,LEFT,title_font)
-	_line(846,197,1243,197)
-	_line(846,529,1243,529)
+	var speaker: String = flow.speaker
+	var panel := Rect2(797,36,445,648)
+	draw_rect(Rect2(804,44,445,648),Color("070e152b"))
+	draw_rect(panel,Color("08181be5"))
+	draw_rect(panel,Color("d5be8975"),false,1.0)
+	_line(801,40,801,680,Color("e2bc7670"))
+	var subtitle: String = {"Mara":"PANADERA","Silvio":"PESCADOR"}.get(speaker,"PASO DE LA SAL")
+	_small(subtitle,830,79,GOLD)
+	_text(speaker,828,123,38,MILK,-1,LEFT,title_font)
+	_line(829,140,1207,140,LINE)
+	if speaker in ["Mara","Silvio"]:
+		var frame := Rect2(657,42,138,152)
+		draw_rect(Rect2(663,49,138,152),Color("06111352"))
+		draw_rect(frame,INK)
+		draw_rect(frame.grow(-5),Color("ac9164"),false,1.0)
+		Portrait.paint(self,Vector2(726,118),speaker)
+	_line(829,_answers_y()-15,1207,_answers_y()-15,LINE)
 	_list()
-	_small("↑ ↓  Elegir      ↵  Confirmar",845,692,DIM)
+	_small("↑ ↓   Elegir       ↵   Confirmar",832,656,DIM)
 
 func _bag() -> void:
 	_screen(Color("03151999"))

@@ -1,6 +1,6 @@
 # Signs of Disturbance
 
-**Godot 2D · 0.1.1 alpha · Paso de la Sal**
+**Godot 2D · 0.1.2 alpha · Paso de la Sal**
 
 Una mañana en un pueblo costero. Elige una identidad, entra en una conversación ya empezada y reúnete con los vecinos para comer. Prueba a examinar la planta y el poste de mareas con personajes distintos.
 
@@ -21,7 +21,7 @@ El proyecto usa GDScript y el renderizador Compatibility. No requiere .NET, Node
 | Abrir o cerrar las pertenencias | I |
 | Volver o hacer pausa | Esc |
 
-También puedes hacer clic en las opciones. El poema avanza a tu ritmo. Después hay dos segundos de negro. En el pueblo, el triángulo señala a tu personaje y los círculos indican interacciones. Camina al oeste o al muelle bajando entre las torres y girando a la derecha, deja la hogaza en una mesa y vuelve a interactuar con ella para comer. El cierre permite regresar al momento previo a la comida.
+También puedes hacer clic en las opciones. El poema se desvanece automáticamente. Puedes adelantarlo con Enter, E, espacio o clic. Después hay dos segundos de negro. En el pueblo, el triángulo señala a tu personaje y los círculos indican interacciones. Camina al oeste o al muelle bajando entre las torres y girando a la derecha, deja la hogaza en una mesa y vuelve a interactuar con ella para comer. El cierre permite regresar al momento previo a la comida.
 
 Hay **una ranura local** en `user://paso_v1.json`. Una partida nueva sustituye la anterior al aceptar la hogaza, después de un aviso. Se guarda al cambiar el pan de lugar, pausar o cerrar normalmente durante la exploración. El guardado del navegador se mantiene aparte. Los ajustes de pantalla y movimiento duran una sesión.
 
@@ -30,12 +30,14 @@ Hay **una ranura local** en `user://paso_v1.json`. Una partida nueva sustituye l
 - [Diseño y decisiones](docs/GAME_DESIGN.md) · [Dirección artística](docs/ART_DIRECTION.md) · [Combate](docs/COMBAT.md)
 - [Alcance y próximos hitos](docs/ROADMAP.md) · [Historial](docs/CHANGELOG.md) · [Prototipo web 0.7](docs/PROTOTIPO_WEB.md)
 
-Esta entrega nativa usa geometría provisional. El combate, el inventario de equipo, las voces y los efectos sonoros quedan pendientes de migración o desarrollo. El proyecto se ha probado en Linux con Godot 4.8 estable. Para repetir las pruebas desde la raíz, si Godot está en el PATH, ejecuta `godot --headless --path game --script res://tests/smoke.gd`.
+Esta entrega nativa usa geometría provisional. El combate, el inventario de equipo, las voces y los efectos de combate quedan pendientes de migración o desarrollo. El proyecto se ha probado en Linux con Godot 4.8 estable. Para repetir las pruebas desde la raíz, si Godot está en el PATH, ejecuta `godot --headless --path game --script res://tests/smoke.gd`.
 
-## Novedades de 0.1.1
+## Diálogos y ambiente en 0.1.2
 
-![Menú, diálogo, arco y muelle en Godot](docs/Paso-de-la-Sal.jpg)
+![Poema, conversaciones y muelle en Godot](docs/Paso-de-la-Sal.jpg)
 
-Los números eligen respuestas. La rueda o el trackpad sobre la conversación permiten consultar las líneas anteriores. Al volver al título después de la comida, observa el diagrama. Las partidas de 0.1.0 conservan el oficio y la elección de mesa y comienzan en la plaza para evitar coordenadas inválidas en la nueva costa.
+Los números eligen respuestas. La rueda o el trackpad sobre la conversación permiten consultar las líneas de esa conversación. El retrato aparece al lado del panel sin mover la cámara. En Ajustes puedes desactivar el ambiente o reducir el movimiento. Consulta los [créditos de las grabaciones](docs/SONIDO.md). Al volver al título después de la comida, observa el diagrama. Las partidas de 0.1.0 conservan el oficio y la elección de mesa y comienzan en la plaza para evitar coordenadas inválidas en la nueva costa.
 
 Para editar las piezas, abre **res://world/village.tscn** y selecciona un hijo de **Plaza**. Consulta la [guía de piezas y sprites](docs/PIEZAS.md). La prueba de recorrido se ejecuta con `godot --headless --path game --fixed-fps 60 --script res://tests/coast.gd`.
+
+La prueba de sonido, fundidos y panel interactivo se ejecuta con `godot --headless --path game --fixed-fps 60 --script res://tests/atmosphere.gd`.

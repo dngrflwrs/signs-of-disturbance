@@ -1,5 +1,12 @@
 # Historial nativo
 
+## 0.1.2 alpha · La voz de la costa
+
+- Diálogo semitransparente sobre el mapa, retrato exterior, historial limitado a una conversación y cámara estable.
+- Poema de apertura compartido con entrada, lectura y salida automáticas.
+- Oleaje estéreo y llamadas de gaviotas independientes. Grabaciones CC0 y ajustes de mezcla en [Sonido](SONIDO.md).
+- Pruebas de cámara, diálogo con ratón, fundidos, audio y movimiento reducido.
+
 ## 0.1.1 alpha · Puerta de la Sal
 
 - Versión de proyecto alineada con Godot 4.8 y escenas de prueba visibles en el editor.

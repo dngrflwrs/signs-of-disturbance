@@ -1,5 +1,10 @@
 extends Node
 
+const CoastSound = preload("res://audio/coast_sound.gd")
+const FADE_IN := 1.5
+const READ := 4.3
+const FADE_OUT := 1.35
+const POEM_END := FADE_IN+READ+FADE_OUT
 const Session = preload("res://core/session.gd")
 const Controls = preload("res://core/controls.gd")
 const Hosts = preload("res://core/hosts.gd")
@@ -9,6 +14,7 @@ enum Mode { TITLE, SELECT, REPLACE, POEM, DARK, WALK, TALK, BAG, PAUSE, SETTINGS
 @onready var insert := $HUD/Inserto
 var history: Array[Dictionary] = []
 var run := Session.new()
+var ambience := CoastSound.new()
 @onready var world := $PasoDeLaSal
 @onready var ui := $HUD/Interface
 var mode := Mode.TITLE
@@ -27,6 +33,7 @@ var has_slot := false
 
 func _ready() -> void:
 	Controls.install()
+	add_child(ambience)
 	get_tree().auto_accept_quit = false
 	world.run = run
 	run.spawn = world.player.position
@@ -44,6 +51,7 @@ func _notification(what: int) -> void:
 		pause_game()
 
 func show_mode(next: Mode, labels := [], selected := 0) -> void:
+	var previous := mode
 	mode = next
 	time = 0
 	options = labels
@@ -51,7 +59,10 @@ func show_mode(next: Mode, labels := [], selected := 0) -> void:
 	world.visible = mode in [Mode.WALK, Mode.TALK, Mode.BAG, Mode.PAUSE] or (mode == Mode.SETTINGS and origin == Mode.PAUSE)
 	if world.visible:
 		world.place(mode == Mode.TALK)
-	ui.transcript.visible = mode == Mode.TALK
+	if previous != mode:
+		ui.set_dialog(mode == Mode.TALK,still)
+	if previous == Mode.TALK and mode != Mode.CLIP and mode != Mode.TALK:
+		history.clear()
 	if mode == Mode.TALK:
 		ui.sync_history()
 	ui.queue_redraw()
@@ -69,7 +80,11 @@ func title() -> void:
 func select_host() -> void:
 	show_mode(Mode.SELECT, Hosts.ALL.map(func(h): return h.trade), profile)
 
+func poem_alpha() -> float:
+	return smoothstep(0.0,FADE_IN,time)*(1.0-smoothstep(FADE_IN+READ,POEM_END,time))
+
 func start_poem() -> void:
+	ambience.silence()
 	show_mode(Mode.POEM, ["Continuar"])
 
 func arrive() -> void:
@@ -94,7 +109,7 @@ func pause_game() -> void:
 
 func settings() -> void:
 	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	show_mode(Mode.SETTINGS, ["Pantalla completa   ·   " + ("Sí" if full else "No"), "Reducir movimiento   ·   " + ("Sí" if still else "No"), "Volver"])
+	show_mode(Mode.SETTINGS, ["Pantalla completa   ·   " + ("Sí" if full else "No"), "Reducir movimiento   ·   " + ("Sí" if still else "No"), "Ambiente sonoro   ·   " + ("Sí" if ambience.enabled else "No"), "Volver"])
 
 func talk(key: String, who: String, line: String, choices := ["Seguir"]) -> void:
 	topic = key
@@ -106,6 +121,9 @@ func talk(key: String, who: String, line: String, choices := ["Seguir"]) -> void
 	show_mode(Mode.TALK, choices)
 
 func interact(key: String) -> void:
+	if key.is_empty():
+		return
+	history.clear()
 	var h := run.host()
 	match key:
 		"mara":
@@ -245,7 +263,11 @@ func choose() -> void:
 					still = not still
 					settings()
 					cursor = 1
-				2: back()
+				2:
+					ambience.enabled = not ambience.enabled
+					settings()
+					cursor = 2
+				3: back()
 
 func back() -> void:
 	match mode:
@@ -266,8 +288,15 @@ func back() -> void:
 
 func _process(dt: float) -> void:
 	time += dt
-	if mode == Mode.DARK and time >= 2.0:
+	if mode == Mode.POEM:
+		ui.queue_redraw()
+		if time >= POEM_END:
+			show_mode(Mode.DARK)
+	elif mode == Mode.DARK and time >= 2.0:
 		arrive()
+	var hearing := mode in [Mode.TALK, Mode.WALK, Mode.BAG] or (mode == Mode.DARK and time > 0.9)
+	var listener: Vector2 = run.spawn if mode == Mode.DARK else run.pos
+	ambience.update(dt, listener, hearing, mode in [Mode.DARK,Mode.BAG])
 	if mode == Mode.TITLE and not still:
 		ui.queue_redraw()
 
@@ -283,7 +312,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			finish_clip()
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		var n: int = ui.pick(ui.get_local_mouse_position())
+		var n: int = ui.pick(ui.get_global_transform_with_canvas().affine_inverse() * event.position)
 		if allowed(n):
 			cursor = n
 			ui.queue_redraw()

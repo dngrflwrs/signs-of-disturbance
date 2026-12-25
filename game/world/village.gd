@@ -61,11 +61,11 @@ func place(dialog: bool) -> void:
 	player.facing = facing
 	player.stride = 0
 	player.queue_redraw()
-	frame(dialog,focus)
+	frame(run.pos)
 
-func frame(dialog: bool, focus: Vector2) -> void:
-	# El panel ocupa los últimos 470 px. El encuadre mantiene la acción a la izquierda.
-	var x := clampf(focus.x + (233 if dialog else 0),640,1730 if dialog else 1280)
+func frame(focus: Vector2) -> void:
+	# La cámara sigue los pies incluso al final del muelle. El diálogo solo mueve el HUD.
+	var x := clampf(focus.x,640,1730)
 	camera.position = Vector2(x,clampf(focus.y+18,360,760)).round()
 
 func walk(dir: Vector2, dt: float, still := false) -> void:
@@ -82,7 +82,7 @@ func walk(dir: Vector2, dt: float, still := false) -> void:
 	player.facing = facing
 	player.stride = (3 if int(elapsed*7)%2 else -3) if walking else 0
 	player.queue_redraw()
-	frame(false,run.pos)
+	frame(run.pos)
 
 func nearest() -> String:
 	var best := 100.0
