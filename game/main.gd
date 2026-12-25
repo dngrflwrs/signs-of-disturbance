@@ -3,11 +3,14 @@ extends Node
 const Session = preload("res://core/session.gd")
 const Controls = preload("res://core/controls.gd")
 const Hosts = preload("res://core/hosts.gd")
-enum Mode { TITLE, SELECT, REPLACE, POEM, DARK, WALK, TALK, BAG, PAUSE, SETTINGS }
+enum Mode { TITLE, SELECT, REPLACE, POEM, DARK, WALK, TALK, BAG, PAUSE, SETTINGS, CLIP }
 
+@export var first_bite: VideoStream
+@onready var insert := $HUD/Inserto
+var history: Array[Dictionary] = []
 var run := Session.new()
 @onready var world := $PasoDeLaSal
-@onready var ui := $Interface
+@onready var ui := $HUD/Interface
 var mode := Mode.TITLE
 var origin := Mode.TITLE
 var options: Array = []
@@ -26,7 +29,10 @@ func _ready() -> void:
 	Controls.install()
 	get_tree().auto_accept_quit = false
 	world.run = run
+	run.spawn = world.player.position
+	run.pos = run.spawn
 	ui.flow = self
+	insert.finished.connect(finish_clip)
 	title()
 
 func _notification(what: int) -> void:
@@ -43,14 +49,21 @@ func show_mode(next: Mode, labels := [], selected := 0) -> void:
 	options = labels
 	cursor = selected
 	world.visible = mode in [Mode.WALK, Mode.TALK, Mode.BAG, Mode.PAUSE] or (mode == Mode.SETTINGS and origin == Mode.PAUSE)
-	world.set_process(mode in [Mode.WALK, Mode.TALK] and not still)
-	world.walking = false
+	if world.visible:
+		world.place(mode == Mode.TALK)
+	ui.transcript.visible = mode == Mode.TALK
+	if mode == Mode.TALK:
+		ui.sync_history()
 	ui.queue_redraw()
 	world.queue_redraw()
 
 func title() -> void:
 	world.at_lunch = false
-	has_slot = not run.read_slot().is_empty()
+	world.place(false)
+	var saved := run.read_slot()
+	has_slot = not saved.is_empty()
+	run.resonance = 1 if not has_slot else (3 if saved.get("resonance") == 3 else 2)
+	history.clear()
 	show_mode(Mode.TITLE, ["Continuar", "Nueva partida", "Ajustes", "Salir"], 0 if has_slot else 1)
 
 func select_host() -> void:
@@ -61,14 +74,15 @@ func start_poem() -> void:
 
 func arrive() -> void:
 	run.begin(profile)
+	history.clear()
 	world.facing = 1
 	var h := run.host()
 	talk("intro", "Mara", h.opening, [h.reply, "¿Qué habíamos acordado?"])
 
 func walk() -> void:
 	world.at_lunch = false
-	nearby = world.nearest()
 	show_mode(Mode.WALK)
+	nearby = world.nearest()
 
 func checkpoint() -> void:
 	save_failed = not run.save()
@@ -86,6 +100,9 @@ func talk(key: String, who: String, line: String, choices := ["Seguir"]) -> void
 	topic = key
 	speaker = who
 	speech = line
+	history.append({"who": who, "line": line})
+	if history.size() > 48:
+		history.pop_front()
 	show_mode(Mode.TALK, choices)
 
 func interact(key: String) -> void:
@@ -93,7 +110,7 @@ func interact(key: String) -> void:
 	match key:
 		"mara":
 			match run.lunch:
-				"": talk(key, "Mara", "¿A la sombra del patio o en el muelle? Donde dejes el pan nos vemos al mediodía.")
+				"": talk(key, "Mara", "¿A la sombra del patio o en el muelle? Para el muelle, baja por la puerta entre las torres y sigue a la derecha.")
 				"patio": talk(key, "Mara", "En el patio, entonces. Voy a sacar las jarras de barro para que el agua se mantenga fresca.")
 				"muelle": talk(key, "Mara", "¿En el muelle? Buena idea. Así vemos entrar los barcos mientras comemos.")
 		"net":
@@ -113,12 +130,41 @@ func interact(key: String) -> void:
 				var desc := "Aquí da la sombra todo el día." if key == "patio" else "Desde aquí se ven las velas de la regata."
 				talk(key, site, desc + " Si dejas el pan, todos se reunirán aquí al mediodía.", ["Dejar el pan", "Seguir caminando"])
 
+func start_clip(clip: VideoStream) -> void:
+	if clip == null:
+		finish_clip()
+		return
+	show_mode(Mode.CLIP)
+	insert.stream = clip
+	insert.visible = true
+	$HUD/Fondo.visible = true
+	insert.play()
+	if not insert.is_playing():
+		finish_clip()
+		return
+	var texture: Texture2D = insert.get_video_texture()
+	if texture and texture.get_width() > 0 and texture.get_height() > 0:
+		var screen := Vector2(1280,720)
+		var scale_factor := minf(screen.x/texture.get_width(),screen.y/texture.get_height())
+		insert.size = texture.get_size()*scale_factor
+		insert.position = (screen-insert.size)*0.5
+
+func finish_clip() -> void:
+	insert.stop()
+	insert.visible = false
+	$HUD/Fondo.visible = false
+	var place := "A la sombra del patio" if run.lunch == "patio" else "Entre el ruido de las velas"
+	talk("song", "Mediodía", place + ", Mara empieza a cantar. Antes de que termine la estrofa, sabes exactamente cuándo dar dos golpes en la mesa.", ["Dar dos golpes", "Seguir escuchando"])
+
 func answer() -> void:
+	if options.size() > 1:
+		history.append({"who":"Tú", "line":options[cursor]})
 	if topic == "intro":
 		var line: String = run.host().answer if cursor == 0 else "Una hogaza, como siempre. Recién salida del horno."
 		talk("bread", "Mara", line + " Toma, lleva el pan a la mesa del patio o a la del muelle. Ahí nos vemos para comer.", ["Tomar el pan"])
 	elif topic == "bread":
 		run.started = true
+		run.resonance = 2
 		checkpoint()
 		walk()
 	elif topic == "wait":
@@ -128,12 +174,13 @@ func answer() -> void:
 			walk()
 		else:
 			world.at_lunch = true
-			var place := "A la sombra del patio" if run.lunch == "patio" else "Entre el ruido de las velas"
-			talk("song", "Mediodía", place + ", Mara empieza a cantar. Antes de que termine la estrofa, sabes exactamente cuándo dar dos golpes en la mesa.", ["Dar dos golpes", "Seguir escuchando"])
+			start_clip(first_bite)
 	elif topic == "song":
 		var line := "Silvio te sigue con dos golpes de su cuchara. Mara se ríe y pierde el hilo." if cursor == 0 else "Silvio da dos golpes con su cuchara. Eran justo ahí."
 		talk("meal", "Mediodía", line + " La segunda voz te resulta familiar. La letra, en cambio, no.", ["Quedarse un rato más"])
 	elif topic == "meal":
+		run.resonance = 3
+		checkpoint()
 		talk("end", "Fin de la prueba", "Aquí termina esta primera mañana en Paso de la Sal. Puedes volver al momento anterior a la comida.", ["Volver al pueblo", "Volver al título"])
 	elif topic == "end" and cursor == 1:
 		title()
@@ -154,7 +201,7 @@ func choose() -> void:
 				0:
 					if run.resume():
 						if not world.can_stand(run.pos):
-							run.pos = Session.SPAWN
+							run.pos = run.spawn
 						walk()
 					else:
 						title()
@@ -221,17 +268,20 @@ func _process(dt: float) -> void:
 	time += dt
 	if mode == Mode.DARK and time >= 2.0:
 		arrive()
+	if mode == Mode.TITLE and not still:
+		ui.queue_redraw()
+
+func _physics_process(dt: float) -> void:
 	if mode == Mode.WALK:
-		world.walk(Input.get_vector("west","east","north","south"), dt)
-		if still:
-			world.walking = false
+		world.walk(Input.get_vector("west","east","north","south"),dt,still)
 		nearby = world.nearest()
-		if still:
-			world.queue_redraw()
-	if mode == Mode.WALK or (mode == Mode.TITLE and not still):
 		ui.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if mode == Mode.CLIP:
+		if event.is_action_pressed("back") or event.is_action_pressed("use"):
+			finish_clip()
+		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		var n: int = ui.pick(ui.get_local_mouse_position())
 		if allowed(n):
@@ -243,7 +293,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	ui.queue_redraw()
-	if event.is_action_pressed("back"):
+	if mode == Mode.TALK and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
+		var index: int = event.keycode-KEY_1
+		if allowed(index):
+			cursor = index
+			choose()
+	elif event.is_action_pressed("back"):
 		back()
 	elif event.is_action_pressed("bag") and mode in [Mode.WALK, Mode.BAG]:
 		if mode == Mode.BAG:

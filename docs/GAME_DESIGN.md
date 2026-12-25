@@ -20,3 +20,9 @@ A futuro, recordar permite recuperar una capacidad del huésped y aprender permi
 - `game/main.gd` coordina las escenas y el diálogo inicial. `game/core/hosts.gd` contiene los perfiles. `game/core/session.gd` mantiene la partida y valida el guardado. `game/core/controls.gd` registra acciones de teclado.
 - `game/world/village.gd` contiene la primera zona, sus obstáculos y los puntos de interacción. `game/ui/interface.gd` dibuja las pantallas y define las áreas de clic.
 - Para la segunda zona separar datos del mapa, representación y eventos. Para el duelo incorporar una escena propia y reglas que se puedan probar sin interfaz. Conservar los identificadores del guardado al ampliar los perfiles.
+
+## Revisión 0.1.1
+
+La plaza está en la parte alta de la costa. Dos torres enmarcan el descenso a la ribera y a un muelle sobre pilotes. Las ruinas mar adentro anticipan la zona de bajamar. El nivel del agua todavía es fijo.
+
+La composición del mapa se guarda en `game/world/village.tscn`. El relieve y el dibujo provisional de cada pieza se separan en `coast.gd` y `piece.gd`. El controlador `village.gd` conecta cámara, movimiento y zonas interactivas. El historial conserva hasta 48 entradas durante la sesión de exploración y se limpia al volver al menú. El guardado conserva anfitrión, elección de mesa, posición de exploración y progreso del diagrama.

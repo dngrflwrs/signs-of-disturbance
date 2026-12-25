@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/piece.gd" id="piece"]
+
+[sub_resource type="RectangleShape2D" id="huella"]
+size = Vector2(220, 94)
+
+[node name="Casa" type="StaticBody2D"]
+script = ExtResource("piece")
+kind = "casa"
+
+[node name="Huella" type="CollisionShape2D" parent="."]
+position = Vector2(0, -45)
+shape = SubResource("huella")

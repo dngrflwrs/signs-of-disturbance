@@ -1,5 +1,14 @@
 # Historial nativo
 
+## 0.1.1 alpha · Puerta de la Sal
+
+- Versión de proyecto alineada con Godot 4.8 y escenas de prueba visibles en el editor.
+- Pueblo alto, torres, escalinata, ribera y muelle. Quince escenas de piezas con sustitución de dibujo mediante textura.
+- Movimiento físico, huellas, orden por profundidad y arquitectura siempre opaca.
+- Diagrama de tres centros, jerarquía tipográfica, retratos provisionales, historial desplazable y respuestas numeradas.
+- Reproductor opcional en la comida. Se mantiene la ruta sin video.
+- Las partidas previas regresan a la plaza conservando oficio y mesa. Pruebas de recorrido y migración.
+
 ## 0.1.0 alpha · Paso de la Sal
 
 - Base Godot 2D, menú, opciones de sesión, tres perfiles, poemas y transición a negro.

@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/village.gd" id="world"]
+[ext_resource type="Script" path="res://world/coast.gd" id="coast"]
+[ext_resource type="Script" path="res://world/piece.gd" id="piece"]
+[ext_resource type="PackedScene" path="res://world/pieces/casa.tscn" id="casa"]
+[ext_resource type="PackedScene" path="res://world/pieces/torre.tscn" id="torre"]
+[ext_resource type="PackedScene" path="res://world/pieces/olivo.tscn" id="olivo"]
+[ext_resource type="PackedScene" path="res://world/pieces/mesa.tscn" id="mesa"]
+[ext_resource type="PackedScene" path="res://world/pieces/arco.tscn" id="arco"]
+[ext_resource type="PackedScene" path="res://world/pieces/pan.tscn" id="pan"]
+[ext_resource type="PackedScene" path="res://world/pieces/poste.tscn" id="poste"]
+[ext_resource type="PackedScene" path="res://world/pieces/romero.tscn" id="romero"]
+[ext_resource type="PackedScene" path="res://world/pieces/mara.tscn" id="mara"]
+[ext_resource type="PackedScene" path="res://world/pieces/silvio.tscn" id="silvio"]
+[ext_resource type="PackedScene" path="res://world/pieces/pozo.tscn" id="pozo"]
+[ext_resource type="PackedScene" path="res://world/pieces/cajas.tscn" id="cajas"]
+[ext_resource type="PackedScene" path="res://world/pieces/cipres.tscn" id="cipres"]
+[ext_resource type="PackedScene" path="res://world/pieces/red.tscn" id="red"]
+[ext_resource type="PackedScene" path="res://world/pieces/muralla.tscn" id="muralla"]
+
+[sub_resource type="CircleShape2D" id="feet"]
+radius = 11.0
+
+[node name="PasoDeLaSal" type="Node2D"]
+script = ExtResource("world")
+
+[node name="Costa" type="Node2D" parent="."]
+z_index = -2
+script = ExtResource("coast")
+
+[node name="Bordes" type="StaticBody2D" parent="."]
+
+[node name="Orilla" type="CollisionPolygon2D" parent="Bordes"]
+build_mode = 1
+polygon = PackedVector2Array(42, 160, 1228, 160, 1228, 695, 904, 695, 904, 858, 1325, 858, 1325, 873, 1734, 873, 1734, 986, 1325, 986, 1325, 1016, 476, 1016, 476, 858, 766, 858, 766, 695, 42, 695)
+
+[node name="Plaza" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Casa1" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(128, 223)
+
+[node name="Casa2" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(385, 196)
+style = 1
+
+[node name="Casa3" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(657, 150)
+style = 2
+
+[node name="Casa4" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(926, 188)
+
+[node name="Casa5" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(1167, 235)
+style = 1
+
+[node name="Casa6" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(112, 687)
+style = 2
+
+[node name="Casa7" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(385, 705)
+
+[node name="Casa8" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(1165, 694)
+style = 1
+
+[node name="Casa9" parent="Plaza" instance=ExtResource("casa")]
+position = Vector2(562, 897)
+style = 2
+kind = "cobertizo"
+
+[node name="Olivo1" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(198, 362)
+
+[node name="Olivo2" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(422, 385)
+style = 1
+
+[node name="Olivo3" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(72, 507)
+style = 2
+
+[node name="Olivo4" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(536, 228)
+
+[node name="Olivo5" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(1128, 433)
+style = 1
+
+[node name="Olivo6" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(959, 267)
+style = 2
+
+[node name="Olivo7" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(515, 606)
+
+[node name="Olivo8" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(277, 596)
+style = 1
+
+[node name="Olivo9" parent="Plaza" instance=ExtResource("olivo")]
+position = Vector2(1198, 514)
+style = 2
+
+[node name="Cipres1" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(257, 231)
+
+[node name="Cipres2" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(100, 354)
+style = 1
+
+[node name="Cipres3" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(278, 266)
+style = 2
+
+[node name="Cipres4" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(1023, 490)
+
+[node name="Cipres5" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(1060, 501)
+style = 1
+
+[node name="Cipres6" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(493, 260)
+style = 2
+
+[node name="Cipres7" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(898, 248)
+
+[node name="Cipres8" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(453, 592)
+style = 1
+
+[node name="Cipres9" parent="Plaza" instance=ExtResource("cipres")]
+position = Vector2(29, 411)
+style = 2
+
+[node name="Campanario" parent="Plaza" instance=ExtResource("torre")]
+position = Vector2(1082, 350)
+style = 1
+
+[node name="TorreOeste" parent="Plaza" instance=ExtResource("torre")]
+position = Vector2(698, 711)
+
+[node name="TorreEste" parent="Plaza" instance=ExtResource("torre")]
+position = Vector2(972, 711)
+
+[node name="PuertaDeLaSal" parent="Plaza" instance=ExtResource("arco")]
+position = Vector2(835, 711)
+z_index = 1
+
+[node name="PretilOeste" parent="Plaza" instance=ExtResource("muralla")]
+position = Vector2(564, 709)
+
+[node name="PretilEste" parent="Plaza" instance=ExtResource("muralla")]
+position = Vector2(1105, 712)
+
+[node name="Patio" parent="Plaza" instance=ExtResource("mesa")]
+position = Vector2(308, 429)
+interaction = "patio"
+
+[node name="Muelle" parent="Plaza" instance=ExtResource("mesa")]
+position = Vector2(1580, 928)
+interaction = "muelle"
+
+[node name="Marcas" parent="Plaza" instance=ExtResource("poste")]
+position = Vector2(1274, 887)
+interaction = "post"
+
+[node name="Romero" parent="Plaza" instance=ExtResource("romero")]
+position = Vector2(386, 240)
+interaction = "herb"
+
+[node name="Panaderia" parent="Plaza" instance=ExtResource("pan")]
+position = Vector2(745, 302)
+
+[node name="Aljibe" parent="Plaza" instance=ExtResource("pozo")]
+position = Vector2(581, 490)
+
+[node name="Harina" parent="Plaza" instance=ExtResource("cajas")]
+position = Vector2(615, 285)
+
+[node name="Cargamento" parent="Plaza" instance=ExtResource("cajas")]
+position = Vector2(1018, 876)
+
+[node name="Sal" parent="Plaza" instance=ExtResource("cajas")]
+position = Vector2(705, 879)
+
+[node name="Redes" parent="Plaza" instance=ExtResource("red")]
+position = Vector2(1127, 897)
+
+[node name="Mara" parent="Plaza" instance=ExtResource("mara")]
+position = Vector2(741, 353)
+interaction = "mara"
+
+[node name="Silvio" parent="Plaza" instance=ExtResource("silvio")]
+position = Vector2(1118, 949)
+interaction = "net"
+
+[node name="Huesped" type="CharacterBody2D" parent="Plaza"]
+position = Vector2(674, 411)
+motion_mode = 1
+collision_layer = 2
+script = ExtResource("piece")
+kind = "player"
+
+[node name="Pies" type="CollisionShape2D" parent="Plaza/Huesped"]
+shape = SubResource("feet")
+
+[node name="Camara" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+position_smoothing_enabled = false

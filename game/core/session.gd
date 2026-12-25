@@ -1,12 +1,13 @@
 extends RefCounted
 
 const Hosts = preload("res://core/hosts.gd")
-const SPAWN = Vector2(571, 344)
+var spawn := Vector2.ZERO
 const SITES = ["patio", "muelle"]
 var index := 0
-var pos := SPAWN
+var pos := spawn
 var lunch := ""
 var started := false
+var resonance := 1
 var path := "user://paso_v1.json"
 
 func host() -> Dictionary:
@@ -14,7 +15,7 @@ func host() -> Dictionary:
 
 func begin(choice: int) -> void:
 	index = choice
-	pos = SPAWN
+	pos = spawn
 	lunch = ""
 	started = false
 
@@ -41,7 +42,8 @@ func resume() -> bool:
 	for i in Hosts.ALL.size():
 		if Hosts.ALL[i].id == data.host:
 			index = i
-	pos = Vector2(data.x, data.y)
+	pos = Vector2(data.x, data.y) if data.get("map") == "costa" else spawn
+	resonance = 3 if data.get("resonance") == 3 else 2
 	lunch = data.lunch
 	started = true
 	return true
@@ -52,7 +54,7 @@ func save() -> bool:
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version": 1, "host": host().id, "lunch": lunch, "x": pos.x, "y": pos.y}))
+	file.store_string(JSON.stringify({"version": 1, "map": "costa", "resonance": resonance, "host": host().id, "lunch": lunch, "x": pos.x, "y": pos.y}))
 	file.flush()
 	var written := file.get_error() == OK
 	file.close()

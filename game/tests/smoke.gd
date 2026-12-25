@@ -30,15 +30,17 @@ func press(code: int) -> void:
 	flow._unhandled_input(key)
 
 func visit(key: String) -> void:
-	flow.run.pos = flow.world.STOPS[key][0] + Vector2(-44, 38)
+	flow.run.pos = flow.world.stops[key].position + Vector2(-44, 38)
 	check(flow.world.can_stand(flow.run.pos), "Acceso a " + key)
-	flow._process(0.01)
+	flow.world.place(false)
+	flow._physics_process(0.01)
 	check(flow.nearby == key, "Interacción con " + key)
 	press(KEY_E)
 
 func play() -> void:
 	for index in 3:
 		fresh()
+		await physics_frame
 		await process_frame
 		check(not flow.allowed(0), "No hay guardado")
 		check(flow.ui.pick(Vector2(173,468)) == 1, "Nueva partida con ratón")
@@ -59,9 +61,9 @@ func play() -> void:
 		check(flow.run.started and flow.mode == flow.Mode.WALK, "Inicio de exploración")
 		check(flow.run.read_slot().host == flow.run.host().id, "Primer guardado")
 		flow.world.walk(Vector2.DOWN,0.05)
-		check(flow.run.pos.y > 344, "Caminar")
-		check(not flow.world.can_stand(Vector2(1100,510)), "No se camina en el agua")
-		check(not flow.world.can_stand(Vector2(605,218)), "Colisión del puesto")
+		check(flow.run.pos.y > flow.run.spawn.y, "Caminar")
+		check(not flow.world.can_stand(Vector2(1500,510)), "No se camina en el agua")
+		check(not flow.world.can_stand(Vector2(745,274)), "Colisión del puesto")
 		press(KEY_I)
 		check(flow.mode == flow.Mode.BAG, "Abrir inventario")
 		press(KEY_I)
