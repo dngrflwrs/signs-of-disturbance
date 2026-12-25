@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_flow"]
+[ext_resource type="Script" path="res://world/village.gd" id="2_village"]
+[ext_resource type="Script" path="res://ui/interface.gd" id="3_ui"]
+
+[node name="SignsOfDisturbance" type="Node"]
+script = ExtResource("1_flow")
+
+[node name="PasoDeLaSal" type="Node2D" parent="."]
+visible = false
+script = ExtResource("2_village")
+
+[node name="Interface" type="Node2D" parent="."]
+script = ExtResource("3_ui")
