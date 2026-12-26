@@ -118,7 +118,7 @@ func _frame() -> void:
 	for j in 3:
 		_line(78,36+6*j,100,36+6*j,MINT)
 	_small("S T R A T A",119,47,MINT)
-	_small("S D    /    0.1.2   α",910,47,DIM,295,RIGHT)
+	_small("S D    /    0.2.0   α",910,47,DIM,295,RIGHT)
 	_line(72,652,1208,652)
 	_small("↑ ↓   Elegir       ↵   Confirmar",78,686)
 	_small("ESC   Volver" if flow.mode != flow.Mode.TITLE else "SISTEMA EN REPOSO",880,686,DIM,325,RIGHT)
@@ -132,7 +132,7 @@ func _region(n: int) -> Rect2:
 		flow.Mode.SELECT: return Rect2(100,233+86*n,422,81)
 		flow.Mode.TALK: return Rect2(821,_answers_y()+56*n,396,51)
 		flow.Mode.POEM: return Rect2(0,0,1280,720)
-		flow.Mode.BAG: return Rect2(358,523,560,54)
+		flow.Mode.BAG: return Rect2(350,492+53*n,580,49)
 		_: return Rect2(367,328+59*n,555,55)
 
 func pick(p: Vector2) -> int:
@@ -205,7 +205,7 @@ func _dialog() -> void:
 	draw_rect(panel,Color("08181be5"))
 	draw_rect(panel,Color("d5be8975"),false,1.0)
 	_line(801,40,801,680,Color("e2bc7670"))
-	var subtitle: String = {"Mara":"PANADERA","Silvio":"PESCADOR"}.get(speaker,"PASO DE LA SAL")
+	var subtitle: String = {"El Verdugo":"EL LECHO","La campana":"EL LECHO","Mara":"PANADERA","Silvio":"PESCADOR"}.get(speaker,"PASO DE LA SAL")
 	_small(subtitle,830,79,GOLD)
 	_text(speaker,828,123,38,MILK,-1,LEFT,title_font)
 	_line(829,140,1207,140,LINE)
@@ -221,18 +221,23 @@ func _dialog() -> void:
 
 func _bag() -> void:
 	_screen(Color("03151999"))
-	draw_rect(Rect2(297,97,686,522),SHADE)
-	_small("PASO DE LA SAL    /    " + flow.run.host().trade.to_upper(),354,150,GOLD)
-	_text("Pertenencias",352,213,46,MILK,-1,LEFT,title_font)
-	_line(355,235,916,235)
-	_text(flow.run.host().tool,355,281,29)
-	_para(flow.run.host().note,355,318,574,22,DIM)
+	draw_rect(Rect2(296,44,688,632),SHADE)
+	var b = flow.run.body
+	_small("PASO DE LA SAL    /    " + flow.run.host().trade.to_upper(),350,90,GOLD)
+	_text("Pertenencias",350,140,41,MILK,-1,LEFT,title_font)
+	_line(350,159,927,159)
+	_text(flow.run.host().tool,350,196,26)
+	_para(flow.run.host().note,350,223,578,19,DIM)
 	var lunch: String = flow.run.lunch
-	_text("Hogaza de pan" if lunch == "" else "La comida",355,408,29)
-	var hint := "El patio está al oeste. Para llegar al muelle, baja\nentre las torres y camina a la derecha."
-	if lunch != "":
-		hint = "El pan está en la mesa del %s.\nPuedes recogerlo si cambias de idea." % lunch
-	_para(hint,355,446,574,22,DIM)
+	var hint := "Pan para el patio al oeste o el muelle junto a la ribera."
+	if lunch!="": hint="El pan está en la mesa del %s." % lunch
+	_text(hint,350,286,21)
+	_small("Vendas × %d    Tónico × %d    ·    %s" % [b.bandages,b.tonics,b.status()],350,326,GOLD)
+	var gear: String = ("Espada" if b.present[2] else "Sin arma")+"   ·   "+("Escudo" if b.present[3] else "Sin escudo")
+	_text(gear,350,359,21)
+	_para("   /   ".join(b.details()) if b.details() else "Sin lesiones activas.",350,390,572,18,DIM)
+	_small("BAJAMAR",350,449,GOLD)
+	_text("Campana tocada. Regresa con Mara." if flow.run.bell else "Baja al lecho junto al cobertizo, al oeste de Silvio.",350,474,21)
 	_list()
 
 func _hud() -> void:

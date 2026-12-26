@@ -33,7 +33,7 @@ script = ExtResource("coast")
 
 [node name="Orilla" type="CollisionPolygon2D" parent="Bordes"]
 build_mode = 1
-polygon = PackedVector2Array(42, 160, 1228, 160, 1228, 695, 904, 695, 904, 858, 1325, 858, 1325, 873, 1734, 873, 1734, 986, 1325, 986, 1325, 1016, 476, 1016, 476, 858, 766, 858, 766, 695, 42, 695)
+polygon = PackedVector2Array(42, 160, 1228, 160, 1228, 695, 904, 695, 904, 858, 1325, 858, 1325, 873, 1734, 873, 1734, 986, 1325, 986, 1325, 1016, 746, 1016, 746, 1160, 1020, 1160, 1020, 1520, 185, 1520, 185, 1160, 626, 1160, 626, 1016, 476, 858, 766, 858, 766, 695, 42, 695)
 
 [node name="Plaza" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -199,6 +199,16 @@ interaction = "mara"
 [node name="Silvio" parent="Plaza" instance=ExtResource("silvio")]
 position = Vector2(1118, 949)
 interaction = "net"
+
+[node name="Verdugo" parent="Plaza" instance=ExtResource("silvio")]
+position = Vector2(660, 1282)
+kind = "judge"
+interaction = "judge"
+
+[node name="Campana" parent="Plaza" instance=ExtResource("pozo")]
+position = Vector2(577, 1456)
+kind = "bell"
+interaction = "bell"
 
 [node name="Huesped" type="CharacterBody2D" parent="Plaza"]
 position = Vector2(674, 411)

@@ -1,6 +1,6 @@
 extends Node2D
 
-const LABELS = {"mara":"Hablar con Mara", "patio":"Mesa del patio", "muelle":"Mesa del muelle",
+const LABELS = {"judge":"Acercarse al Verdugo", "bell":"La campana hundida", "mara":"Hablar con Mara", "patio":"Mesa del patio", "muelle":"Mesa del muelle",
 	"herb":"Examinar la planta", "post":"Leer las marcas", "net":"Hablar con Silvio"}
 const SPEED = 222.0
 @onready var player: CharacterBody2D = $Plaza/Huesped
@@ -51,11 +51,15 @@ func place(dialog: bool) -> void:
 	else:
 		for key in companions:
 			stops[key].position = companions[key]
+	var cleared: bool = run.result!=""
+	stops.judge.visible = not cleared
+	stops.judge.collision_layer = 0 if cleared else 1
 	for key in stops:
 		stops[key].markers = not dialog
 		stops[key].loaf = key == run.lunch
 		stops[key].queue_redraw()
 	player.position = focus + Vector2(0,-37) if at_lunch else run.pos
+	player.limbs = run.body.present
 	player.coat = Color(run.host().coat)
 	player.markers = not dialog
 	player.facing = facing
@@ -66,13 +70,14 @@ func place(dialog: bool) -> void:
 func frame(focus: Vector2) -> void:
 	# La cámara sigue los pies incluso al final del muelle. El diálogo solo mueve el HUD.
 	var x := clampf(focus.x,640,1730)
-	camera.position = Vector2(x,clampf(focus.y+18,360,760)).round()
+	camera.position = Vector2(x,clampf(focus.y+18,360,1280)).round()
 
 func walk(dir: Vector2, dt: float, still := false) -> void:
 	if dir.x != 0:
 		facing = 1 if dir.x > 0 else -1
 	var prior := player.position
-	player.velocity = dir*SPEED
+	var legs := int(run.body.present[4])+int(run.body.present[5])
+	player.velocity = dir*SPEED*[0.45,0.72,1.0][legs]
 	player.move_and_slide()
 	run.pos = player.position
 	walking = not still and player.position.distance_to(prior) > 0.05
@@ -88,6 +93,7 @@ func nearest() -> String:
 	var best := 100.0
 	var found := ""
 	for key in stops:
+		if not stops[key].visible: continue
 		var dist: float = run.pos.distance_to(stops[key].position)
 		if dist < best:
 			best = dist
@@ -95,6 +101,8 @@ func nearest() -> String:
 	return found
 
 func district() -> String:
+	if run.pos.y > 1125: return "El lecho"
+	if run.pos.y > 1016: return "Escalera de sal"
 	if run.pos.y > 851:
 		return "Muelle" if run.pos.x > 1325 else "Ribera"
 	if run.pos.y > 660 and absf(run.pos.x-835) < 90:

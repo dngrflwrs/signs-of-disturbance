@@ -1,5 +1,12 @@
 # Historial nativo
 
+## 0.2.0 alpha · La campana hundida
+
+- Zona de bajamar, encuentro opcional y una campana que se puede alcanzar sin combate.
+- Verdugo compuesto con las siete capas originales. Seis zonas, tres posiciones, bloqueo, desvío, carga, sangrado, amputaciones y tregua.
+- Persistencia de heridas y objetos al regresar. Mara reacciona al estado del huésped. Las partidas de 0.1.x se conservan.
+- Pruebas del circuito de exploración, combate, retorno y guardado. [Reglas y controles](COMBAT.md).
+
 ## 0.1.2 alpha · La voz de la costa
 
 - Diálogo semitransparente sobre el mapa, retrato exterior, historial limitado a una conversación y cámara estable.

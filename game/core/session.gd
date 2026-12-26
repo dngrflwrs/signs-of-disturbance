@@ -1,5 +1,9 @@
 extends RefCounted
 
+const Condition = preload("res://core/condition.gd")
+var body := Condition.new()
+var result := ""
+var bell := false
 const Hosts = preload("res://core/hosts.gd")
 var spawn := Vector2.ZERO
 const SITES = ["patio", "muelle"]
@@ -14,6 +18,9 @@ func host() -> Dictionary:
 	return Hosts.ALL[index]
 
 func begin(choice: int) -> void:
+	body = Condition.new()
+	result = ""
+	bell = false
 	index = choice
 	pos = spawn
 	lunch = ""
@@ -42,6 +49,11 @@ func resume() -> bool:
 	for i in Hosts.ALL.size():
 		if Hosts.ALL[i].id == data.host:
 			index = i
+	body = Condition.new()
+	if typeof(data.get("body")) == TYPE_DICTIONARY:
+		body.restore(data.body)
+	result = data.get("result","") if data.get("result","") in ["","still","fallen","truce"] else ""
+	bell = data.get("bell",false)==true
 	pos = Vector2(data.x, data.y) if data.get("map") == "costa" else spawn
 	resonance = 3 if data.get("resonance") == 3 else 2
 	lunch = data.lunch
@@ -54,7 +66,7 @@ func save() -> bool:
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"version": 1, "map": "costa", "resonance": resonance, "host": host().id, "lunch": lunch, "x": pos.x, "y": pos.y}))
+	file.store_string(JSON.stringify({"version": 1, "body": body.snapshot(), "result":result, "bell":bell, "map": "costa", "resonance": resonance, "host": host().id, "lunch": lunch, "x": pos.x, "y": pos.y}))
 	file.flush()
 	var written := file.get_error() == OK
 	file.close()

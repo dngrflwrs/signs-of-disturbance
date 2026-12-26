@@ -8,10 +8,11 @@ const POEM_END := FADE_IN+READ+FADE_OUT
 const Session = preload("res://core/session.gd")
 const Controls = preload("res://core/controls.gd")
 const Hosts = preload("res://core/hosts.gd")
-enum Mode { TITLE, SELECT, REPLACE, POEM, DARK, WALK, TALK, BAG, PAUSE, SETTINGS, CLIP }
+enum Mode { TITLE, SELECT, REPLACE, POEM, DARK, WALK, TALK, BAG, PAUSE, SETTINGS, CLIP, FIGHT }
 
 @export var first_bite: VideoStream
 @onready var insert := $HUD/Inserto
+@onready var duel := $HUD/Duelo
 var history: Array[Dictionary] = []
 var run := Session.new()
 var ambience := CoastSound.new()
@@ -40,6 +41,7 @@ func _ready() -> void:
 	run.pos = run.spawn
 	ui.flow = self
 	insert.finished.connect(finish_clip)
+	duel.finished.connect(finish_fight)
 	title()
 
 func _notification(what: int) -> void:
@@ -47,6 +49,8 @@ func _notification(what: int) -> void:
 		if run.started:
 			run.save()
 		get_tree().quit()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode==Mode.FIGHT and is_node_ready() and not duel.paused and duel.phase!=duel.Phase.END:
+		duel.toggle_pause()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.WALK and is_node_ready():
 		pause_game()
 
@@ -69,6 +73,7 @@ func show_mode(next: Mode, labels := [], selected := 0) -> void:
 	world.queue_redraw()
 
 func title() -> void:
+	$Bronce.stop()
 	world.at_lunch = false
 	world.place(false)
 	var saved := run.read_slot()
@@ -120,33 +125,85 @@ func talk(key: String, who: String, line: String, choices := ["Seguir"]) -> void
 		history.pop_front()
 	show_mode(Mode.TALK, choices)
 
+func finish_fight(outcome: String, condition) -> void:
+	if outcome in ["fallen","still","truce"]:
+		run.body=condition
+		run.result=outcome
+		checkpoint()
+	walk()
+
+func open_bag() -> void:
+	var labels := ["Cerrar"]
+	if run.body.can_use("bandage"): labels.append("Usar venda")
+	if run.body.can_use("tonic"): labels.append("Usar tónico")
+	show_mode(Mode.BAG,labels)
+
+func mara_after() -> void:
+	var b = run.body
+	var text := "Desde aquí se oía el hacha. Menos mal que volviste."
+	if not b.present[2] or not b.present[3]:
+		text="Espera. ¿Dónde está tu mano?… Siéntate. Voy a buscar un paño limpio."
+	elif not b.present[4] or not b.present[5]:
+		text="¡Silvio! Acerca el banco. Apóyate en mí. ¿Cómo subiste esos escalones?"
+	elif b.wounds.max()>0:
+		text="Estás dejando un rastro en las losas. Saca una venda, yo sujeto el otro extremo."
+	elif b.life<100:
+		text="Tienes mala cara. Deja el pan donde está y descansa un rato."
+	elif run.result=="truce":
+		text="Lo vi alejarse sin el hacha. ¿Cómo conseguiste que te escuchara?"
+	elif run.bell:
+		text="Esa campana… Mi padre decía que se oía hasta en los huertos."
+	talk("mara_after","Mara",text,["Hablar de la comida","Despedirse"])
+
 func interact(key: String) -> void:
 	if key.is_empty():
 		return
 	history.clear()
 	var h := run.host()
 	match key:
+		"judge":
+			talk("judge","El Verdugo","«No toques la campana». Levanta un hacha a dos manos. Puedes rodearlo por las piedras. Si peleas, podrías perder una extremidad.",["Mantener distancia","Desenvainar la espada"])
+		"bell":
+			if run.bell:
+				talk(key,"La campana","La cuerda aún se balancea.")
+			else:
+				talk(key,"La campana","Bajo las costras de sal reconoces el sello de la puerta del pueblo. Hay una cuerda atada al badajo.",["Tocar la campana","Dejarla en silencio"])
 		"mara":
-			match run.lunch:
-				"": talk(key, "Mara", "¿A la sombra del patio o en el muelle? Para el muelle, baja por la puerta entre las torres y sigue a la derecha.")
-				"patio": talk(key, "Mara", "En el patio, entonces. Voy a sacar las jarras de barro para que el agua se mantenga fresca.")
-				"muelle": talk(key, "Mara", "¿En el muelle? Buena idea. Así vemos entrar los barcos mientras comemos.")
+			if run.result!="" or run.bell:
+				mara_after()
+				return
+			meal_talk()
 		"net":
-			match run.lunch:
-				"": talk(key, "Silvio", "Dile a Mara que hoy sí alcanzo a comer con ustedes. En cuanto termine de remendar esto.")
-				"muelle": talk(key, "Silvio", "Desde el muelle se ve la regata entera. Le voy a guardar lugar a mi hermana.")
-				"patio": talk(key, "Silvio", "¡A la sombra! Llevo las fichas. Ayer me dejaste a una jugada de ganar.")
+			if run.lunch!="" and run.result=="" and not run.bell:
+				var line := "Desde el muelle se ve la regata entera. Le voy a guardar lugar a mi hermana." if run.lunch=="muelle" else "¡A la sombra! Llevo las fichas. Ayer me dejaste a una jugada de ganar."
+				talk(key,"Silvio",line+" Antes de comer, mira la escalera junto al cobertizo. La campana quedó al descubierto.")
+			elif run.result=="" and not run.bell:
+				talk(key,"Silvio","Mara dice que hoy comemos juntos. Mira, la marea dejó al descubierto la campana. Baja por la escalera al oeste, junto al cobertizo. Puedes rodear al hombre del hacha.")
+			elif run.bell:
+				talk(key,"Silvio","Hacía años que no oía esa campana. Se me había olvidado lo grave que sonaba.")
+			else:
+				talk(key,"Silvio","Desde el muelle vi lo que pasó abajo. Vuelve con Mara cuando puedas.")
 		"herb", "post":
 			talk(key, "Junto al muro" if key == "herb" else "Poste de mareas", h[key])
 		"patio", "muelle":
-			var site := "En el patio" if key == "patio" else "En el muelle"
-			if key == run.lunch:
-				talk("wait", site, "Puedes esperar a los demás para comer o llevarte el pan a la otra mesa.", ["Quedarse a comer", "Recoger el pan"])
-			elif run.lunch != "":
-				talk(key, site, "Primero tendrías que recoger el pan de la otra mesa.")
-			else:
-				var desc := "Aquí da la sombra todo el día." if key == "patio" else "Desde aquí se ven las velas de la regata."
-				talk(key, site, desc + " Si dejas el pan, todos se reunirán aquí al mediodía.", ["Dejar el pan", "Seguir caminando"])
+			table_talk(key)
+
+func meal_talk() -> void:
+	var key := "mara"
+	match run.lunch:
+		"": talk(key, "Mara", "¿A la sombra del patio o en el muelle? Para el muelle, baja por la puerta entre las torres y sigue a la derecha.")
+		"patio": talk(key, "Mara", "En el patio, entonces. Voy a sacar las jarras de barro para que el agua se mantenga fresca.")
+		"muelle": talk(key, "Mara", "¿En el muelle? Buena idea. Así vemos entrar los barcos mientras comemos.")
+
+func table_talk(key: String) -> void:
+	var site := "En el patio" if key == "patio" else "En el muelle"
+	if key == run.lunch:
+		talk("wait", site, "Puedes esperar a los demás para comer o llevarte el pan a la otra mesa.", ["Quedarse a comer", "Recoger el pan"])
+	elif run.lunch != "":
+		talk(key, site, "Primero tendrías que recoger el pan de la otra mesa.")
+	else:
+		var desc := "Aquí da la sombra todo el día." if key == "patio" else "Desde aquí se ven las velas de la regata."
+		talk(key, site, desc + " Si dejas el pan, todos se reunirán aquí al mediodía.", ["Dejar el pan", "Seguir caminando"])
 
 func start_clip(clip: VideoStream) -> void:
 	if clip == null:
@@ -177,7 +234,22 @@ func finish_clip() -> void:
 func answer() -> void:
 	if options.size() > 1:
 		history.append({"who":"Tú", "line":options[cursor]})
-	if topic == "intro":
+	if topic=="judge":
+		if cursor==1:
+			checkpoint()
+			if save_failed: return
+			show_mode(Mode.FIGHT)
+			duel.enter(run,still)
+		else:
+			walk()
+	elif topic=="mara_after" and cursor==0:
+		meal_talk()
+	elif topic=="bell" and options.size()==2 and cursor==0:
+		run.bell=true
+		if ambience.enabled: $Bronce.sound("bell")
+		checkpoint()
+		talk("ring","La campana","El bronce retumba bajo tus manos. Una bandada se levanta de las ruinas. Desde lo alto, otra campana responde.")
+	elif topic == "intro":
 		var line: String = run.host().answer if cursor == 0 else "Una hogaza, como siempre. Recién salida del horno."
 		talk("bread", "Mara", line + " Toma, lleva el pan a la mesa del patio o a la del muelle. Ahí nos vemos para comer.", ["Tomar el pan"])
 	elif topic == "bread":
@@ -199,7 +271,7 @@ func answer() -> void:
 	elif topic == "meal":
 		run.resonance = 3
 		checkpoint()
-		talk("end", "Fin de la prueba", "Aquí termina esta primera mañana en Paso de la Sal. Puedes volver al momento anterior a la comida.", ["Volver al pueblo", "Volver al título"])
+		talk("end", "Bajamar", "La marea ha bajado. Desde la ribera puedes descender al lecho por la escalera junto al cobertizo.", ["Volver al pueblo", "Volver al título"])
 	elif topic == "end" and cursor == 1:
 		title()
 	elif topic in run.SITES and options.size() == 2 and cursor == 0:
@@ -242,7 +314,13 @@ func choose() -> void:
 		Mode.POEM: show_mode(Mode.DARK)
 		Mode.WALK: interact(nearby)
 		Mode.TALK: answer()
-		Mode.BAG: walk()
+		Mode.BAG:
+			if cursor==0:
+				walk()
+			else:
+				run.body.use("bandage" if options[cursor]=="Usar venda" else "tonic")
+				checkpoint()
+				open_bag()
 		Mode.PAUSE:
 			match cursor:
 				0: walk()
@@ -307,6 +385,9 @@ func _physics_process(dt: float) -> void:
 		ui.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if mode==Mode.FIGHT:
+		duel.handle(event)
+		return
 	if mode == Mode.CLIP:
 		if event.is_action_pressed("back") or event.is_action_pressed("use"):
 			finish_clip()
@@ -322,6 +403,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	ui.queue_redraw()
+	if mode==Mode.BAG and event.keycode in [KEY_B,KEY_T]:
+		if run.body.use("bandage" if event.keycode==KEY_B else "tonic"):
+			checkpoint()
+			open_bag()
+		return
 	if mode == Mode.TALK and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
 		var index: int = event.keycode-KEY_1
 		if allowed(index):
@@ -333,7 +419,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mode == Mode.BAG:
 			walk()
 		else:
-			show_mode(Mode.BAG, ["Cerrar"])
+			open_bag()
 	elif event.is_action_pressed("use"):
 		choose()
 	elif options.size() > 1:

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://combat/duel.gd" id="1"]
+[ext_resource type="Script" path="res://combat/shore.gd" id="2"]
+[ext_resource type="Script" path="res://combat/effects.gd" id="3"]
+
+[node name="Duelo" type="Node2D"]
+script = ExtResource("1")
+texture_filter = 4
+
+[node name="Lecho" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("2")
+
+[node name="Impacto" type="AudioStreamPlayer" parent="."]
+script = ExtResource("3")

@@ -32,3 +32,9 @@ La composición del mapa se guarda en `game/world/village.tscn`. El relieve y el
 La apertura usa los dos versos de COMMON para todos los huéspedes. Los poemas individuales se conservan como borradores en hosts.gd. Tras 1.5 segundos de entrada, 4.3 de lectura y 1.35 de salida se mantienen los dos segundos en negro. El sonido de la costa comienza antes de que aparezca el pueblo.
 
 El historial ahora pertenece a la conversación en curso. Al cerrarla se vacían tanto el registro como el texto visible. El retrato acompaña al panel flotante y queda fuera de su columna de texto. La cámara sigue al personaje hasta el muelle y no se reencuadra al hablar.
+
+## Revisión 0.2.0
+
+La campana es un motivo para visitar el lecho con dos rutas válidas. El jugador puede caminar alrededor del Verdugo o hablarle y desenvainar. La amenaza se explica antes de comprometerse. La elección no se puntúa. La reacción posterior de Mara depende de las lesiones, de la tregua o del sonido de la campana.
+
+La bajamar está fija para esta prueba. La nueva ruta se abre junto al cobertizo al oeste de Silvio. La composición sigue en village.tscn. Condition representa el estado del cuerpo y los consumibles. Session guarda ese estado junto con el resultado y la campana. Las partidas antiguas se cargan con el cuerpo intacto, dos vendas y un tónico. Los eventos del duelo se resuelven en una copia aparte.

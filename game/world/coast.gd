@@ -31,7 +31,7 @@ func boat(p: Vector2, scale_factor: float):
 
 func _draw():
 	rng.seed = 52
-	box(-300,-200,2720,1600,"367f81")
+	box(-300,-200,2720,2000,"367f81")
 	for j in 3:
 		var coast := PackedVector2Array([Vector2(0,0)])
 		for i in 79:
@@ -41,7 +41,7 @@ func _draw():
 		draw_colored_polygon(coast,[Color("42928e"),Color("58a69b"),Color("80bea6")][j])
 	for i in 820:
 		var x := rng.randi_range(0,2000)
-		var y := rng.randi_range(0,1140)
+		var y := rng.randi_range(0,1650)
 		if x > 1230 or y > 739:
 			box(x,y,rng.randf_range(3,35),2,"bee0bf70")
 	# El lecho conserva restos de antiguos pilares.
@@ -113,3 +113,43 @@ func _draw():
 				oval(x+3,y,7,5,"f3d395")
 	pennants(Vector2(180,99),Vector2(591,101),92)
 	pennants(Vector2(591,101),Vector2(1074,144),83)
+
+	_lecho()
+
+func _lecho():
+	rng.seed=62
+	for j in 4:
+		var border := PackedVector2Array()
+		for i in 161:
+			var a:=i*TAU/161
+			var irregular:=7*cos(9*a)+5*sin(21*a+j*0.3)
+			var x:=signf(cos(a))*pow(absf(cos(a)),0.23)*(475+irregular-j*10)
+			var y:=signf(sin(a))*pow(absf(sin(a)),0.23)*(254+irregular-j*10)
+			border.append(Vector2(601+x,1344+y))
+		draw_colored_polygon(border,[Color("58998b"),Color("91bea1"),Color("e4d8af"),Color("baa57b")][j])
+	for i in 96:
+		oval(rng.randf_range(193,1011),rng.randf_range(1177,1490),rng.randf_range(22,61),rng.randf_range(5,21),"8d9d81")
+	for i in 66:
+		var col := i%3
+		box(530+col*44+sin(i*0.075)*87,1157+floori(i/3.0)*14,41,12,"a38560")
+	for i in 730:
+		oval(rng.randf_range(170,1034),rng.randf_range(1145,1525),rng.randf_range(1,5),2,"f4de9d89" if i%3 else "513e3744")
+	for i in 7:
+		var p := Vector2(180+i*146,1533)
+		box(p.x-18,p.y-48,36,50,"586555")
+		oval(p.x,p.y-47,19,8,"929679")
+		oval(p.x,p.y,23,7,"3e676055")
+	for i in 15:
+		box(615,1010+i*10,142,11,"705843")
+		box(615,1010+i*10,142,6,"dbc18b")
+	for x in [604,750]:
+		box(x,1002,15,158,"574d39")
+		for i in 4:
+			box(x-3,1000+i*48,21,13,"c29964")
+
+	for j in 20:
+		var p:=Vector2(167,1175+j*17)
+		for k in 2:
+			var offset:=Vector2(865*k+rng.randf_range(-13,13),0)
+			oval(p.x+offset.x,p.y,22,9,"586b5b")
+			oval(p.x+offset.x-3,p.y-4,17,6,"839279")

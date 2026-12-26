@@ -12,3 +12,5 @@ Se usaron las copias de escucha de Freesound en MP3 de alta calidad. Los cortes 
 El oleaje empieza durante la transición en negro. El volumen varía según la posición del huésped. La duración de los silencios entre llamadas de gaviotas oscila entre 8 y 21 segundos y se evita repetir el mismo corte dos veces seguidas. Para probar el balance, escucha desde el patio, baja por el arco y continúa hasta la mesa del muelle.
 
 La mezcla se controla en `game/audio/coast_sound.gd`. En **Ajustes → Ambiente sonoro** se pueden silenciar ambas capas durante la sesión.
+
+En 0.2.0 los golpes, el acero, la esquiva y el tañido son efectos sintetizados localmente por `game/combat/effects.gd`. El ajuste de ambiente controla la costa y la campana. El combate conserva sus señales de impacto.

@@ -20,6 +20,7 @@ extends Node2D
 		offset = value
 		queue_redraw()
 
+var limbs := [true,true,true,true,true,true]
 var loaf := false
 var markers := true
 var facing := 1
@@ -158,9 +159,16 @@ func _person():
 	_oval(3,1,19,7,"3a2b2b55")
 	draw_set_transform(Vector2.ZERO,0,Vector2(facing,1))
 	for s in [-1,1]:
-		_box(s*6-4,-15+s*stride,9,15,"3d2724")
+		if limbs[4 if s>0 else 5]: _box(s*6-4,-15+s*stride,9,15,"3d2724")
 	_poly([-16,-8,-11,-36,10,-36,16,-8],fabric)
 	_box(-12,-24,24,4,fabric.darkened(0.4))
+	if kind == "player":
+		for side in [-1,1]:
+			if limbs[2 if side>0 else 3]:
+				_box(side*14-4,-33,8,17,fabric.darkened(0.17))
+				draw_circle(Vector2(side*14,-15),4,Color("d59c64"))
+			else:
+				_box(side*12-3,-31,7,6,"e4d1ab")
 	_box(-12,-36,24,5,"fbe5b8")
 	draw_circle(Vector2(2,-44),12,Color("532e22"))
 	draw_circle(Vector2(3,-44),11,Color("f2b684"))
@@ -253,13 +261,30 @@ func _draw():
 				_stone(-75,-80,5,5)
 				_box(-76,-83,152,9,"edd6a4")
 			"player","mara","silvio": _person()
+			"judge":
+				_oval(0,0,26,7,"2a2a2960")
+				for x in [-12,6]:
+					_box(x,-26,9,26,"303234")
+				_poly([-20,-18,-14,-55,14,-55,20,-18],"16242a")
+				_poly([-21,-55,-3,-62,17,-53,8,-37,-13,-40],"566467")
+				_box(-11,-74,20,24,"687a79")
+				_box(-10,-66,16,4,"101d25")
+				draw_line(Vector2(-44,-63),Vector2(23,-24),Color("433b30"),5)
+				_poly([-46,-69,-31,-56,-41,-45,-61,-48],"253436")
+			"bell":
+				_oval(0,-2,52,16,"675944")
+				_poly([-42,-10,-29,-34,-22,-76,20,-76,30,-34,42,-10],"627866")
+				_poly([-36,-14,-18,-71,-5,-72,-14,-17],"9eab80")
+				_oval(0,-9,43,9,"b59e63")
+				_oval(0,-5,37,6,"39392d")
+				draw_arc(Vector2(0,-76),10,PI,TAU,15,Color("71603e"),5)
 			_: _furniture()
 	if loaf:
 		_oval(0,-18,13,10,"ab572b")
 		_oval(0,-21,12,9,"eba842")
 		_box(-5,-22,10,3,"fef2ba")
 	if markers and interaction != "":
-		var y: int = {"mesa":-54,"poste":-105,"romero":-54}.get(kind,-76)
+		var y: int = {"judge":-91,"bell":-99,"mesa":-54,"poste":-105,"romero":-54}.get(kind,-76)
 		_oval(0,y,6,6,"493226")
 		_oval(0,y,3.5,3.5,"ffe6a2")
 	if markers and kind == "player":
