@@ -83,4 +83,9 @@ func play():
 	check(flow.run.lunch=="patio" and flow.run.host().id=="boticaria" and flow.run.pos==flow.run.spawn,"Migración 0.1.0")
 	DirAccess.remove_absolute(slot)
 	print("%d pruebas de recorrido, %d fallos" % [checks,failures])
+	flow.ambience.enabled = false
+	flow.ambience.silence()
+	OS.delay_msec(240) # El hilo de audio usa tiempo real con --fixed-fps.
+	await process_frame
+	await process_frame
 	quit(1 if failures else 0)

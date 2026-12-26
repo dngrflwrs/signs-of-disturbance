@@ -115,4 +115,9 @@ func play() -> void:
 	check(not flow.run.resume(), "Descartar guardado no compatible")
 	DirAccess.remove_absolute(slot)
 	print("%d comprobaciones, %d fallos" % [checks, failures])
+	flow.ambience.enabled = false
+	flow.ambience.silence()
+	OS.delay_msec(240) # El hilo de audio usa tiempo real con --fixed-fps.
+	await process_frame
+	await process_frame
 	quit(1 if failures else 0)

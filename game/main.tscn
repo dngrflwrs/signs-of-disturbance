@@ -4,10 +4,17 @@
 [ext_resource type="PackedScene" path="res://world/village.tscn" id="2_village"]
 [ext_resource type="Script" path="res://ui/interface.gd" id="3_ui"]
 
+[ext_resource type="PackedScene" path="res://combat/duel.tscn" id="4_fight"]
+
+[ext_resource type="Script" path="res://combat/effects.gd" id="5_bell"]
+
 [node name="SignsOfDisturbance" type="Node"]
 script = ExtResource("1_flow")
 
 [node name="PasoDeLaSal" parent="." instance=ExtResource("2_village")]
+
+[node name="Bronce" type="AudioStreamPlayer" parent="."]
+script = ExtResource("5_bell")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -27,3 +34,6 @@ offset_right = 1280.0
 offset_bottom = 720.0
 expand = true
 mouse_filter = 2
+
+[node name="Duelo" parent="HUD" instance=ExtResource("4_fight")]
+visible = false

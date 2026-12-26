@@ -26,3 +26,15 @@ A futuro, recordar permite recuperar una capacidad del huésped y aprender permi
 La plaza está en la parte alta de la costa. Dos torres enmarcan el descenso a la ribera y a un muelle sobre pilotes. Las ruinas mar adentro anticipan la zona de bajamar. El nivel del agua todavía es fijo.
 
 La composición del mapa se guarda en `game/world/village.tscn`. El relieve y el dibujo provisional de cada pieza se separan en `coast.gd` y `piece.gd`. El controlador `village.gd` conecta cámara, movimiento y zonas interactivas. El historial conserva hasta 48 entradas durante la sesión de exploración y se limpia al volver al menú. El guardado conserva anfitrión, elección de mesa, posición de exploración y progreso del diagrama.
+
+## Revisión 0.1.2
+
+La apertura usa los dos versos de COMMON para todos los huéspedes. Los poemas individuales se conservan como borradores en hosts.gd. Tras 1.5 segundos de entrada, 4.3 de lectura y 1.35 de salida se mantienen los dos segundos en negro. El sonido de la costa comienza antes de que aparezca el pueblo.
+
+El historial ahora pertenece a la conversación en curso. Al cerrarla se vacían tanto el registro como el texto visible. El retrato acompaña al panel flotante y queda fuera de su columna de texto. La cámara sigue al personaje hasta el muelle y no se reencuadra al hablar.
+
+## Revisión 0.2.0
+
+La campana es un motivo para visitar el lecho con dos rutas válidas. El jugador puede caminar alrededor del Verdugo o hablarle y desenvainar. La amenaza se explica antes de comprometerse. La elección no se puntúa. La reacción posterior de Mara depende de las lesiones, de la tregua o del sonido de la campana.
+
+La bajamar está fija para esta prueba. La nueva ruta se abre junto al cobertizo al oeste de Silvio. La composición sigue en village.tscn. Condition representa el estado del cuerpo y los consumibles. Session guarda ese estado junto con el resultado y la campana. Las partidas antiguas se cargan con el cuerpo intacto, dos vendas y un tónico. Los eventos del duelo se resuelven en una copia aparte.
